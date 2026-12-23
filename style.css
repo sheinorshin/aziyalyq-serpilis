@@ -60,7 +60,7 @@ h2+.laws{margin-top:1.4em}
 .timer{display:inline-flex;align-items:center;gap:.8em;padding:.5em 1.1em .5em .6em;margin-top:.9em;border:1px solid rgba(246,241,231,.35);border-radius:99px;font-size:1.2em;min-height:2.7em;background:rgba(6,8,13,.45);font-variant-numeric:tabular-nums}
 .timer svg{width:1.9em;height:1.9em;rotate:-90deg}
 .timer circle{stroke:rgba(246,241,231,.2);stroke-width:3}
-.timer circle+circle{stroke:var(--gold);stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--t,100));transition:stroke-dashoffset 1s linear}
+.timer circle+circle{stroke:var(--gold);stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--t,100));}
 .timer.end{background:var(--gold);color:#1a1206;border-color:transparent}
 .vote{display:grid;gap:.6em;max-width:34em}
 .vote button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:.62em 1em;border-radius:.6em;background:rgba(6,8,13,.55);border:1px solid rgba(246,241,231,.24);font-size:1.22em;min-height:2.8em;position:relative;overflow:hidden}
@@ -137,6 +137,11 @@ h2+.laws{margin-top:1.4em}
 #next.load::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:#1a1206;transform-origin:left;transform:scaleX(var(--p,0));transition:transform .3s}
 #whole{margin-top:1em;color:var(--dim);font-size:1.06em}
 #text p.whole{font-size:1.06em;margin-top:1.1em}
+#text .light{display:block;margin-top:.9em;padding:.45em 0;font-size:1.02em;color:var(--dim);text-decoration:underline;text-decoration-color:rgba(233,180,76,.5);text-underline-offset:.3em}
+#text .light:hover{color:var(--ink)}
+#quality{display:flex;flex-wrap:wrap;align-items:center;gap:.5em;margin-top:.8em;color:var(--dim);font-size:1.06em}#quality span{margin-right:.5em}
+#quality button{min-height:2.5em;padding:.35em 1em;border-radius:99px;border:1px solid rgba(246,241,231,.25)}
+#quality button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 /* thank-you page */
 #stage.thanks #scrim{background:radial-gradient(ellipse 60% 34% at 50% 20%,rgba(6,8,13,.72),transparent 100%),linear-gradient(0deg,rgba(6,8,13,.5),transparent 16%)}
 #text.end{left:50%;top:22%;transform:translate(-50%,-50%);width:88vw;text-align:center;text-shadow:0 2px 30px rgba(6,8,13,.7)}

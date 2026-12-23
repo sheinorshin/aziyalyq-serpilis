@@ -3,57 +3,57 @@ const $ = s => document.querySelector(s), stage = $('#stage'), text = $('#text')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = -1, step = 0, busy = false, started = 0, front = null, wish = null, MARKS = {}, stageSec = CHAPTERS.map(() => 0);
 
-/* ── files: every film piece is fetched once, kept as a blob for this lesson and in the browser's store for the next one ── */
-const DIR = 'video/h/', SIZE = (window.SIZES || {}).h || {}, HAS = n => n in SIZE;
-const FIRST = ['loop0', 'go1', 'loop1'], blobs = {}, got = {}, url = n => `${DIR}${n}.mp4?${SIZE[n]}`;
+/* ── files: every film piece is fetched once and kept on the disk by the browser. In memory there is only the film that plays and the one that comes next ── */
+const SETS = ['h', 'l'], ALL = window.SIZES || {}, keep = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
+let level = Math.min(2, Math.max(0, +(keep.get('serpilis-level') || 0))), round = 0;      /* 0 full, 1 light (720p), 2 still pictures */
+const still = () => reduced || level === 2, sizes = () => ALL[SETS[level]] || {}, HAS = n => !still() && n in sizes(), url = n => `video/${SETS[level]}/${n}.mp4?${sizes()[n]}`;
+const FIRST = ['loop0', 'go1', 'loop1'], jobs = {}, got = {}, mem = {};
 const store = (window.caches ? caches.open('serpilis') : Promise.reject()).catch(() => null);
-store.then(async c => { if (!c) return; const ok = new Set(Object.keys(SIZE).map(n => new URL(url(n), location).href)); for (const r of await c.keys()) if (!ok.has(r.url)) c.delete(r); }).catch(() => {});
-function load(name, high) {
-  if (blobs[name]) return blobs[name];
-  return blobs[name] = (async () => {
-    const c = await store, u = url(name), done = b => { got[name] = 1; progress(); return URL.createObjectURL(b); };
-    try { const k = c && await c.match(u); if (k) return done(await k.blob()); } catch (e) {}
-    const r = await fetch(u, {priority: high ? 'high' : 'low'}); if (!r.ok) throw new Error(name);
-    const total = SIZE[name] || +r.headers.get('content-length') || 1, rd = r.body.getReader(), parts = []; let n = 0;
-    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; got[name] = Math.min(.999, n / total); progress(); }
-    const b = new Blob(parts, {type: 'video/mp4'}); if (SIZE[name] && b.size !== SIZE[name]) throw new Error(name); try { c && c.put(u, new Response(b)).catch(() => {}); } catch (e) {}
-    return done(b);
-  })().catch(e => { delete blobs[name]; delete got[name]; throw e; });
+store.then(async c => { if (!c) return; const ok = new Set(SETS.flatMap(k => Object.keys(ALL[k] || {}).map(n => new URL(`video/${k}/${n}.mp4?${ALL[k][n]}`, document.baseURI).href))); for (const r of await c.keys()) if (!ok.has(r.url)) c.delete(r); }).catch(() => {});
+function load(name, high) {           /* resolves when the whole piece lies on the disk */
+  const u = url(name), size = sizes()[name]; if (jobs[u]) return jobs[u];
+  return jobs[u] = (async () => {
+    const c = await store, ready = () => { got[u] = 1; progress(); }; try { if (c && await c.match(u)) return ready(); } catch (e) {}
+    const pull = async () => { const r = await fetch(u, {priority: high ? 'high' : 'low'}); if (!r.ok) throw new Error(name); let n = 0; const count = new TransformStream({transform(p, q) { n += p.length; got[u] = Math.min(.999, n / size); progress(); q.enqueue(p); }}); return [new Response(r.body.pipeThrough(count), {headers: {'content-type': 'video/mp4'}}), () => n === size]; };
+    if (c) { const [r, whole] = await pull(); try { await c.put(u, r); if (whole()) return ready(); await c.delete(u); throw new Error(name); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; } }
+    const [r, whole] = await pull(), b = await r.blob(); if (!whole()) throw new Error(name); mem[u] = b; ready();      /* no store in this browser: memory has to do */
+  })().catch(e => { delete jobs[u]; delete got[u]; throw e; });
 }
-const part = l => { l = l.filter(HAS); const t = l.reduce((a, k) => a + SIZE[k], 0); return t ? l.reduce((a, k) => a + (got[k] || 0) * SIZE[k], 0) / t : 1; };
-const MAIN = [...FIRST, ...STOPS.slice(2).flatMap((s, i) => [`go${i + 2}`, `loop${i + 2}`]), 'gox1', 'gox2', 'gox3', 'gox4', 'gox5'].filter(HAS), LATER = ['backx1', 'backx2', 'backx3', 'backx4', 'backx5', ...STOPS.map((s, i) => 'back' + i)].filter(HAS);
+async function film(name) { await load(name, true); const u = url(name); if (mem[u]) return URL.createObjectURL(mem[u]); const r = await (await store).match(u); if (!r) { delete jobs[u]; delete got[u]; throw new Error(name); } return URL.createObjectURL(await r.blob()); }
+const part = l => { l = l.filter(HAS); const z = sizes(), t = l.reduce((a, k) => a + z[k], 0); return t ? l.reduce((a, k) => a + (got[url(k)] || 0) * z[k], 0) / t : 1; };
+const MAIN = [...FIRST, ...STOPS.slice(2).flatMap((s, i) => [`go${i + 2}`, `loop${i + 2}`]), 'gox1', 'gox2', 'gox3', 'gox4', 'gox5'], LATER = ['backx1', 'backx2', 'backx3', 'backx4', 'backx5', ...STOPS.map((s, i) => 'back' + i)];
 let need = null;
-function progress() {
+let due = 0; function progress() { if (!due) due = setTimeout(() => { due = 0; tell(); }, 200); }      /* five times a second is enough */
+function tell() {
   const all = Math.floor(part(MAIN) * 100); $('#whole').textContent = all < 100 ? `Бүкіл сабақ жүктелуде: ${all}%` : 'Бүкіл сабақ жүктелді, интернет енді керек емес';
   if (need) { const q = part(need); $('#next').style.setProperty('--p', q); $('#wait span').textContent = `Келесі көрініс жүктелуде: ${Math.floor(q * 100)}%`; }
-  const b = $('.go'); if (!b || started) return; const p = part(FIRST), w = $('.whole'); if (w) w.textContent = $('#whole').textContent;
+  const b = $('.go'); if (!b || started) return; const p = still() ? 1 : part(FIRST), w = $('.whole'); if (w) w.textContent = $('#whole').textContent;
   b.style.setProperty('--p', p); if (p < 1) b.querySelector('span').textContent = `Жүктелуде ${Math.floor(p * 100)}%`; else { b.disabled = false; b.querySelector('span').textContent = 'Сабақты бастау'; }
 }
-async function prefetch() { for (const l of [MAIN, LATER]) for (let i = 0; i < l.length; i++) { /* what the class needs next always goes first */
-    const ahead = cur > 0 ? [`go${cur + 1}`, `loop${cur + 1}`].find(n => HAS(n) && !blobs[n]) : null; if (ahead) { await load(ahead).catch(() => {}); }
-    for (let t = 0; t < 3; t++) try { await load(l[i]); break; } catch (e) { if (t === 2 && FIRST.includes(l[i])) unlock(); await new Promise(r => setTimeout(r, 1500 * (t + 1))); } } }
+const PICS = []; async function prefetch() { const my = ++round; if (still()) STOPS.forEach((s, i) => { (PICS[i] = PICS[i] || new Image()).src = `img/s${i}.jpg`; }); for (const l of [MAIN, LATER]) for (const n of l) { if (my !== round || !HAS(n)) continue; if (n === 'loop19') STOPS.forEach((s, i) => { (PICS[i] = PICS[i] || new Image()).src = `img/s${i}.jpg`; }); /* what the class needs next always goes first */
+    const ahead = cur > 0 ? [`go${cur + 1}`, `loop${cur + 1}`].find(n => HAS(n) && !jobs[url(n)]) : null; if (ahead) { await load(ahead).catch(() => {}); }
+    for (let t = 0; t < 3 && my === round; t++) try { await load(n); break; } catch (e) { if (t === 2 && FIRST.includes(n)) unlock(); await new Promise(r => setTimeout(r, 1500 * (t + 1))); } } }
 function unlock() { const b = $('.go'); if (b && b.disabled) { b.disabled = false; b.style.setProperty('--p', 1); b.querySelector('span').textContent = 'Сабақты бастау'; } }
 
 /* ── picture: two stacked players that hand over to each other ── */
 const va = $('#va'), vb = $('#vb'), poster = $('#poster');
 const other = () => front === va ? vb : va;
 function show(v) { v.style.zIndex = 2; const o = other() === v ? front : other(); if (o) o.style.zIndex = 1; v.classList.add('on'); const old = front, was = old && old.dataset.n; front = v; if (old && old !== v) setTimeout(() => { if (front !== old && old.dataset.n === was) { old.classList.remove('on'); free(old); } }, 380); }
-function free(v) { v.pause(); delete v.dataset.n; v.oncanplay = v.onerror = null; v.removeAttribute('src'); v.load(); }      /* a film nobody sees gives its decoder back */
+function free(v) { v.pause(); delete v.dataset.n; v.oncanplay = v.onerror = null; v.removeAttribute('src'); v.load(); if (v.film) URL.revokeObjectURL(v.film); v.film = null; }      /* a film nobody sees gives back its decoder and its memory */
 async function cue(v, name, loop) {
-  const src = await load(name, true); if (v.dataset.n !== name) { v.src = src; v.dataset.n = name; } v.loop = !!loop; v.pause(); try { v.currentTime = 0; } catch (e) {}
+  const id = url(name); if (v.dataset.n !== id) { const src = await film(name); free(v); v.src = v.film = src; v.dataset.n = id; } v.loop = !!loop; v.pause(); try { if (v.currentTime) v.currentTime = 0; } catch (e) {}
   await new Promise((ok, no) => { if (v.readyState >= 3) return ok(); const t = setTimeout(ok, 4000); v.oncanplay = () => { clearTimeout(t); ok(); }; v.onerror = () => { clearTimeout(t); no(new Error('video')); }; });
 }
 async function hold(n) {            /* resting picture of a stop: it keeps moving. If its film is missing the still stands in and the film follows */
-  poster.src = `img/s${n}.jpg`; if (reduced) { if (front) front.classList.remove('on'); front = null; return; }
-  const v = other(), film = HAS('loop' + n) ? 'loop' + n : 'loop18';
-  try { await cue(v, film, true); await v.play(); show(v); }
-  catch (e) { if (front && !front.loop) { front.classList.remove('on'); front = null; } setTimeout(() => { if (cur === n && !busy && !(front && front.dataset.n === film)) hold(n); }, 2500); }
+  const p = `img/s${n}.jpg`; if (still()) { const i = new Image(); i.src = p; await i.decode().catch(() => {}); poster.src = p; [va, vb].forEach(v => { v.classList.remove('on'); free(v); }); front = null; return; }
+  poster.src = p; const v = other(), name = HAS('loop' + n) ? 'loop' + n : 'loop18', my = round;
+  try { await cue(v, name, true); await v.play(); show(v); }
+  catch (e) { if (front && !front.loop) { front.classList.remove('on'); free(front); front = null; } setTimeout(() => { if (cur === n && !busy && my === round && !(front && front.dataset.n === url(name))) hold(n); }, 2500); }
 }
 async function fly(name, n) {       /* one flight, then straight into the idle picture */
-  const v = other(); await cue(v, name); await v.play(); show(v); let said = false; const cs = name.startsWith('go') && STOPS[n].caps || [];
+  const v = other(); await cue(v, name); await v.play(); show(v); let said = false, ready = false; const cs = name.startsWith('go') && STOPS[n].caps || [];
   await new Promise(ok => {
-    const nextV = setTimeout(() => cue(other(), 'loop' + n, true).catch(() => {}), 450);
-    const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') { clearTimeout(nextV); return ok(); } requestAnimationFrame(tick); }; tick();
+    const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; if (!ready && left < 2 && v.currentTime > .45) { ready = true; cue(other(), 'loop' + n, true).catch(() => {}); } cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') return ok(); requestAnimationFrame(tick); }; tick();
   });
   cap(''); wish = null; await hold(n); if (!said) words(n);
 }
@@ -67,7 +67,7 @@ async function cut(i, box) {
   try { if (was) { await once('backx' + was); await hold(n); } out = 0; if (was !== i) { await once('gox' + i); out = i; } } catch (e) { out = was === i ? 0 : i; }
   if (cur === n && out) { say.textContent = box.dataset.say.split('|')[out - 1]; say.classList.add('in'); } busy = false;
 }
-async function once(name) { if (reduced) return; const v = other(); await cue(v, name); await v.play(); show(v); await new Promise(ok => { const t = () => v.ended || v.duration - v.currentTime < .03 || front !== v ? ok() : requestAnimationFrame(t); t(); }); }
+async function once(name) { if (still()) return; const v = other(); await cue(v, name); await v.play(); show(v); await new Promise(ok => { const t = () => v.ended || v.duration - v.currentTime < .03 || front !== v ? ok() : requestAnimationFrame(t); t(); }); }
 function cutBox(d) {
   const o = d.dataset.cut.split(';').map(x => x.split('|')); d.dataset.say = o.map(x => x[1]).join('|'); out = 0;
   o.forEach((x, i) => { const b = document.createElement('button'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg><span></span>'; b.lastChild.textContent = x[0]; b.onclick = () => cut(i + 1, d); d.append(b); }); d.append(document.createElement('p'));
@@ -80,14 +80,13 @@ function words(n, all) {
   text.querySelectorAll('h1,h2').forEach(split); [...text.children].forEach((e, i) => { if (!/^H/.test(e.tagName)) { e.classList.add('r'); e.style.setProperty('--i', i); } });
   (s.steps || []).forEach(h => { const d = document.createElement('div'); d.className = 'step'; d.innerHTML = h; text.append(d); });
   text.classList.toggle('end', !!s.end); if (s.end) { const b = document.createElement('button'); b.className = 'again r'; b.style.setProperty('--i', 6); b.textContent = 'Сабақты басынан бастау'; b.onclick = again; text.append(b); }
-  if (s.start) { const b = document.createElement('button'); b.className = 'go r'; b.style.setProperty('--i', 3); b.disabled = true; b.innerHTML = '<u></u><span>Жүктелуде</span>'; b.onclick = begin; const w = document.createElement('p'); w.className = 's whole r'; w.style.setProperty('--i', 4); text.append(b, w); progress(); }
+  if (s.start) { const b = document.createElement('button'); b.className = 'go r'; b.style.setProperty('--i', 3); b.disabled = true; b.innerHTML = '<u></u><span>Жүктелуде</span>'; b.onclick = begin; const w = document.createElement('p'); w.className = 's whole r'; w.style.setProperty('--i', 4); const q = document.createElement('button'); q.className = 'light r'; q.style.setProperty('--i', 5); q.onclick = () => quality(level ? 0 : 1, true); text.append(b, w, q); marksQ(); tell(); }
   text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (reveal()); fit(); pin(n); hud();
 }
 function fit() {                    /* big letters for the back row; if a step has more to say than the screen is high, its words shrink just enough */
   text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const room = stage.clientHeight * (STOPS[cur] && STOPS[cur].start ? .80 : .70);
   for (let i = 0; i < 6 && text.offsetHeight > room; i++) { k *= Math.max(.86, Math.sqrt(room / text.offsetHeight)); text.style.fontSize = k.toFixed(3) + 'em'; } text.classList.remove('meas');
 }
-addEventListener('resize', () => { if (cur >= 0) fit(); });
 function hush() { text.classList.add('out'); stage.classList.remove('read'); marks.querySelectorAll('.mk').forEach(m => m.classList.remove('in')); }
 function reveal() { const s = text.querySelectorAll('.step'); if (step >= s.length) return false; s[step++].classList.add('in'); hud(); return true; }
 function timer(b) {
@@ -105,15 +104,14 @@ function pin(n) {
   marks.innerHTML = ''; (MARKS[n] || []).forEach((m, i) => { const e = document.createElement('div'); e.className = 'mk'; e.innerHTML = '<i></i><span></span>'; e.lastChild.textContent = m.t; e.style.setProperty('--h', m.h + 'px'); e.dataset.x = m.x; e.dataset.y = m.y; marks.append(e); setTimeout(() => e.classList.add('in'), 900 + i * 350); }); place();
 }
 function aim(n) { stage.style.setProperty('--fx', (innerWidth / innerHeight < 1 ? STOPS[n].fx : 50) + '%'); }
-addEventListener('resize', () => { if (cur >= 0) aim(cur); });
 function place() { const W = stage.clientWidth, H = stage.clientHeight, k = Math.max(W / 16, H / 9), w = k * 16, h = k * 9, fx = parseFloat(getComputedStyle(stage).getPropertyValue('--fx')) / 100 || .5; marks.querySelectorAll('.mk').forEach(e => { e.style.left = (W - w) * fx + e.dataset.x * w + 'px'; e.style.top = (H - h) / 2 + e.dataset.y * h + 'px'; }); }
-addEventListener('resize', place);
+let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => { if (cur >= 0) { aim(cur); fit(); place(); } }, 120); });
 
 /* ── moving through the lesson ── */
 async function go(n) {
   if (n < 0 || n >= STOPS.length || n === cur || busy) return; busy = true; const from = cur, on = from >= 0 && n === from + 1 && HAS('go' + n), back = from >= 0 && n === from - 1 && HAS('back' + from);
-  if (!reduced && from >= 0) {      /* the class keeps looking at the living picture until the flight AND the picture after it are both here */
-    const l = [on ? `go${n}` : back && blobs['back' + from] ? `back${from}` : null, `loop${n}`].filter(x => x && HAS(x)), slow = setTimeout(() => { need = l; progress(); $('#wait').hidden = false; $('#next').classList.add('load'); }, 350);
+  if (!still() && from >= 0) {      /* the class keeps looking at the living picture until the flight AND the picture after it are both here */
+    const l = [on ? `go${n}` : back && got[url('back' + from)] === 1 ? `back${from}` : null, `loop${n}`].filter(x => x && HAS(x)), slow = setTimeout(() => { need = l; progress(); $('#wait').hidden = false; $('#next').classList.add('load'); }, 350);
     for (let t = 0; t < 4; t++) try { await Promise.all(l.map(x => load(x, true))); break; } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     clearTimeout(slow); need = null; $('#wait').hidden = true; $('#next').classList.remove('load'); wish = null;
   }
@@ -121,9 +119,9 @@ async function go(n) {
   cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('thanks', !!STOPS[n].end); stage.classList.toggle('lift', [10, 17, 18].includes(n)); hud();
   aim(n); if (STOPS[n].sc) stage.style.setProperty('--sc', STOPS[n].sc); else stage.style.removeProperty('--sc');
   try {
-    if (reduced) { await hold(n); words(n); }
+    if (still()) { await hold(n); words(n); }
     else if (on) await fly(`go${n}`, n);
-    else if (back && got['back' + from] === 1) await fly(`back${from}`, n);
+    else if (back && got[url('back' + from)] === 1) await fly(`back${from}`, n);
     else { await hold(n); words(n); }
   } catch (e) { await hold(n); words(n); }
   if (n > 1 && HAS('back' + n) && part(MAIN) === 1) load(`back${n}`).catch(() => {}); busy = false; hud();
@@ -134,6 +132,23 @@ function begin() { started = Date.now(); $('#clock').hidden = false; go(1); }
 function again() {                  /* the next class starts clean: clock, stage times, votes, removed cause */
   if (busy) return; started = 0; stageSec.fill(0); out = 0; for (const k in votes) delete votes[k]; $('#clock').hidden = true; $('#ctime').textContent = '40:00'; $('#cstage').textContent = ''; go(0);
 }
+
+/* ── quality: the page watches its own film. If this computer can't keep up it goes one step lighter: 720p first, still pictures last. The teacher can choose it too ── */
+const NAMES = ['Толық', 'Жеңіл', 'Қозғалыссыз'];
+function quality(n, by) {
+  if (n === level) return; level = n; if (by) keep.set('serpilis-level', n); prefetch().catch(() => {}); marksQ(); progress();
+  const redo = () => { if (busy) return setTimeout(redo, 300); if (cur >= 0) { const n = cur; busy = true; hold(n).finally(() => { busy = false; }); } }; redo();
+}
+function marksQ() { document.querySelectorAll('#quality button').forEach((b, i) => { b.setAttribute('aria-pressed', i === level); }); const l = $('.light'); if (l) l.textContent = level ? 'Жеңіл нұсқа қосулы' : 'Баяу компьютерге: жеңіл нұсқа'; }
+NAMES.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => quality(i, true); $('#quality').append(b); });
+let seen = null, bad = 0, rest = 0, touched = 0; for (const e of ['keydown', 'pointerdown', 'pointermove']) addEventListener(e, () => { touched = performance.now(); }, {passive: true, capture: true});      /* browsers slow a page down by themselves when nobody touches it: that says nothing about the computer */
+setInterval(() => {      /* counts only what the eye would call a slide show, for a quarter of a minute, and never while it is still settling after a change */
+  const v = front, now = performance.now(); if (!v || v.paused || v.ended || busy || now < rest || now - touched > 25000 || document.hidden || still() || !v.getVideoPlaybackQuality) { seen = null; return; }
+  const q = v.getVideoPlaybackQuality(), s = {v, id: v.dataset.n, now, all: q.totalVideoFrames, lost: q.droppedVideoFrames}, p = seen; seen = s; if (!p || p.v !== v || p.id !== s.id) return;
+  const sec = (now - p.now) / 1000, seenFps = (s.all - p.all - s.lost + p.lost) / sec, slow = seenFps < 12 || (sec > 5 && sec < 30); bad = slow ? bad + 1 : Math.max(0, bad - 1); if (slow && performance.mark) performance.mark(`slow: ${seenFps.toFixed(1)} fps over ${sec.toFixed(1)} s at step ${cur}, level ${level}, count ${bad}`);
+  if (bad >= 5) { bad = 0; seen = null; rest = now + 25000; quality(level + 1); }
+}, 2500);
+document.addEventListener('visibilitychange', () => { if (!front) return; seen = null; if (document.hidden) front.pause(); else front.play().catch(() => {}); });
 
 /* ── bowl map, plan, clock ── */
 function pot(el, act) {
