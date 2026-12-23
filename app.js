@@ -87,14 +87,14 @@ function words(n, all) {
   [...(s.steps || []), ...(s.last ? [s.last] : [])].forEach(h => { const d = document.createElement('div'); d.className = 'step'; d.innerHTML = h; text.append(d); acts.push({on: () => d.classList.add('in'), off: () => d.classList.remove('in')}); });
   text.classList.toggle('end', !!s.end); if (s.end) { const b = document.createElement('button'); b.className = 'again r'; b.style.setProperty('--i', 6); b.textContent = 'Сабақты басынан бастау'; b.onclick = again; text.append(b); }
   if (s.start) { const b = document.createElement('button'); b.className = 'go r'; b.style.setProperty('--i', 3); b.disabled = true; b.innerHTML = '<u></u><span>Жүктелуде</span>'; b.onclick = begin; const w = document.createElement('p'); w.className = 's whole r'; w.style.setProperty('--i', 4); const q = document.createElement('button'); q.className = 'light r'; q.style.setProperty('--i', 5); q.onclick = () => quality(level ? 0 : 1, true); text.append(b, w, q); marksQ(); tell(); }
-  text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (reveal()); fit(); pin(n); hud();
+  text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (step < acts.length) reveal(); fit(); pin(n); hud();
 }
 function fit() {                    /* big letters for the back row; if a step has more to say than the screen is high, its words shrink just enough */
-  text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const S = STOPS[cur] || {}, room = stage.clientHeight * (S.start ? .80 : S.wide ? .755 : .70);
+  text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const S = STOPS[cur] || {}, room = stage.clientHeight * (S.start ? .80 : S.wide ? .735 : .70);
   for (let i = 0; i < 6 && text.offsetHeight > room; i++) { k *= Math.max(.86, Math.sqrt(room / text.offsetHeight)); text.style.fontSize = k.toFixed(3) + 'em'; } text.classList.remove('meas');
 }
 function hush() { text.classList.add('out'); stage.classList.remove('read'); marks.querySelectorAll('.mk').forEach(m => m.classList.remove('in')); }
-let acts = []; function reveal() { if (step >= acts.length) return false; acts[step++].on(); hud(); return true; }
+let acts = []; function reveal() { if (step >= acts.length) return PARTS.turn(); acts[step++].on(); hud(); return true; }
 function timer(b) {
   const full = +b.dataset.sec; let left = full, id = 0; const f = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   b.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/><circle cx="18" cy="18" r="15.9"/></svg><span></span>'; const s = b.querySelector('span'), draw = () => { s.textContent = left ? `${b.dataset.say ? b.dataset.say + ' ' : ''}${f(left)}` : 'Уақыт бітті'; b.style.setProperty('--t', left / full * 100); b.classList.toggle('end', !left); }; draw();

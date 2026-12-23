@@ -73,8 +73,9 @@ const PARTS = (() => {
   }
 
   /* ── answers on the board: no names, closed until the teacher opens them, any card can be taken off ── */
-  let top = -1;
+  let top = -1, turn = null;
   function board(box, k) {
+    const per = k === 'j' ? 8 : 15, more = {}; let pg = 0; turn = () => { const n = Math.ceil(live().length / per); if (!area.isConnected || (k === 'k' && st.sorted) || pg >= n - 1) return false; pg++; draw(); return true; };      /* a big class: the answers come in pages, so the letters stay big; Next turns the page first */
     const T = TASKS[k], st = ROOM.mem('board-' + k, {open: {}, hid: {}, col: {}, sorted: false}), keep = () => ROOM.keep('board-' + k, st); ROOM.show('-');
     const h = el('div', 'rh'); h.append(txt('h2', '', k === 'b' ? 'Біздің болжамдарымыз' : k === 'k' ? 'Үш елге ортақ не бар?' : 'Болжам және жауап')); const bar = el('div', 'bar'); h.append(bar); box.append(h);
     const note = txt('p', 's', k === 'b' ? 'Дұрыс-бұрысын қазір айтпаймыз. Сабақ соңында осы болжамдарға қайта ораламыз.' : k === 'k' ? 'Ұқсас жауаптарды топтастырып, ең мықты дәлелді таңдаймыз.' : 'Сабақ басындағы болжам мен соңындағы жауап қатар тұр. Ойың қалай өзгерді?'), area = el('div', 'cards k-' + k), foot = el('p', 's foot'); box.append(note, area, foot);
@@ -93,13 +94,15 @@ const PARTS = (() => {
     }
     function draw() {
       if (!area.isConnected && area.dataset.on) return; area.dataset.on = 1; const l = live(); area.innerHTML = ''; area.classList.toggle('cols', k === 'k' && st.sorted); bar.innerHTML = '';
+      const many = !(k === 'k' && st.sorted) && l.length > per, pages = Math.ceil(l.length / per); pg = Math.min(pg, Math.max(0, pages - 1));
       if (l.length) { const o = l.every(p => st.open[p.id]); bar.append(btn('mini', o ? 'Бәрін жабу' : 'Бәрін ашу', () => { l.forEach(p => { if (o) delete st.open[p.id]; else st.open[p.id] = 1; }); keep(); draw(); })); if (k === 'k') bar.append(btn('mini gold', st.sorted ? 'Топтамай көрсету' : 'Ұқсасын топтау', () => { st.sorted = !st.sorted; if (st.sorted) l.forEach(p => { st.open[p.id] = 1; }); keep(); draw(); })); }
+      if (many) { const f = d => { const b = btn('mini', d < 0 ? '‹' : '›', () => { pg = (pg + d + pages) % pages; draw(); }); b.setAttribute('aria-label', d < 0 ? 'Алдыңғы жауаптар' : 'Келесі жауаптар'); return b; }; bar.append(f(-1), txt('span', 'pg', `${pg + 1} / ${pages}`), f(1)); }
       const n = Object.keys(st.hid).filter(i => ROOM.list.some(p => p.id === i)).length; foot.innerHTML = ''; if (n) foot.append(btn('link', `Тақтадан алынғаны: ${n}. Қайтару`, () => { st.hid = {}; keep(); draw(); }));
       if (!l.length) { area.append(txt('p', 'off', ROOM.state === 'fail' ? 'Интернет жоқ. Стикерлерді тақтаға іліп, бірге топтастырыңдар.' : 'Жауап әзірге жоқ.')); return; }
       if (k === 'k' && st.sorted) {
         const m = {}; l.forEach(p => { const c = colOf(p); (m[c] = m[c] || []).push(p); }); const best = Object.keys(m).filter(c => c >= 0).sort((a, b) => m[b].length - m[a].length)[0]; top = best === undefined ? -1 : +best;
-        FACTORS.concat({name: 'Басқа'}).forEach((f, i) => { const n = i === FACTORS.length ? -1 : i; if (n < 0 && !m[n]) return; const c = el('div', 'col'); c.dataset.c = n; if (n === top) c.classList.add('top'); c.append(el('p', 'ch', `<span></span><b>${(m[n] || []).length}</b>`)); c.querySelector('.ch span').textContent = f.name; (m[n] || []).forEach(p => c.append(drag(card(p), p))); area.append(c); });
-      } else l.forEach(p => area.append(card(p)));
+        FACTORS.concat({name: 'Басқа'}).forEach((f, i) => { const n = i === FACTORS.length ? -1 : i; if (n < 0 && !m[n]) return; const c = el('div', 'col'); c.dataset.c = n; if (n === top) c.classList.add('top'); c.append(el('p', 'ch', `<span></span><b>${(m[n] || []).length}</b>`)); c.querySelector('.ch span').textContent = f.name; const g = m[n] || [], at = (more[n] || 0) % Math.max(1, g.length); g.slice(at, at + 5).forEach(p => c.append(drag(card(p), p))); if (g.length > 5) c.append(btn('mini', `Тағы ${g.length - Math.min(5, g.length - at)}`, () => { more[n] = at + 5 >= g.length ? 0 : at + 5; draw(); })); area.append(c); });
+      } else (many ? l.slice(pg * per, pg * per + per) : l).forEach(p => area.append(card(p)));
       area.style.setProperty('--n', l.length);
     }
     function drag(c, p) {
@@ -121,6 +124,6 @@ const PARTS = (() => {
     };
     old.forEach(o => { const b = btn('mini', when(o.t), () => show(o)); b.dataset.c = o.code; pick.append(b); }); show(old[0]);
   }
-  return {el, txt, btn, flag, chip, flags, cities, roles, say, score, room, board, phase, teacher, ahead, top: () => top, clear: () => { for (const k in pts) delete pts[k]; top = -1; }};
+  return {el, txt, btn, flag, chip, flags, cities, roles, say, score, room, board, phase, teacher, ahead, turn: () => !!turn && turn(), top: () => top, clear: () => { for (const k in pts) delete pts[k]; top = -1; }};
 })();
 function when(t) { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getDate()} ${['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'][d.getMonth()]}, ${z(d.getHours())}:${z(d.getMinutes())}`; }      /* not every PC knows the Kazakh month names */
