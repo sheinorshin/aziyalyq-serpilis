@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR-код: Азиялық серпіліс</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/bowl.jpg" type="image/jpeg">
+<link rel="stylesheet" href="p.css">
+<style>
+html,body{background:#fff;color:#14110c}main{max-width:760px;align-items:center;text-align:center;justify-content:center}h1{font-size:clamp(2.2rem,6vw,3.4rem)}
+svg{width:min(76vw,58vh);height:auto;margin:1.6em 0 1em}#u{font:500 1.15rem/1.4 Golos,sans-serif;overflow-wrap:anywhere}.d{color:#5d5547;max-width:32em}
+.go{width:auto;padding:0 2.2em}footer{background:#fff;color:#5d5547}
+@media print{.go{display:none}@page{margin:14mm}main{padding:0}svg{width:140mm}footer{padding:4mm 0 0;font-size:9px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Азиялық серпіліс</h1>
+  <p class="d">Телефонның камерасымен ашып, тобыңды таңда да, аты-жөніңді жаз.</p>
+  <div id="q"></div>
+  <p id="u"></p>
+  <button class="go" onclick="print()">Басып шығару</button>
+</main>
+<footer>
+  <p>sheinorshin@gmail.com</p><p>·</p><p>@givencursemail</p><p>·</p><p>@mailfortrashcontent</p>
+  <p class="c">Contact for permission to use, copyright, or any communication purposes</p>
+</footer>
+<script src="../qr.js"></script>
+<script>
+const url = 'https://sheinorshin.github.io/aziyalyq-serpilis/p/', q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = '';
+for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+document.getElementById('q').innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR-код"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#14110c"/></svg>`; document.getElementById('u').textContent = url.slice(8);
+</script>
+</body>
+</html>

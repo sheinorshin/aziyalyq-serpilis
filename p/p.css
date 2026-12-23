@@ -41,3 +41,5 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .des{list-style:none;padding:0;margin-top:1em;display:grid;gap:.45em;color:#e4decf;font-size:.98rem}
 .des li{position:relative;padding-left:1.5em}.des li::before{content:"";position:absolute;left:0;top:.42em;width:.7em;height:.7em;border-radius:50%;border:2px solid var(--gold)}
 footer{padding:22px 20px 30px;text-align:left;font:400 13px/1.6 JBM,ui-monospace,monospace;color:#a9a496;background:#07090e}footer p{margin:0}footer .c{margin-top:10px}
+
+.not{margin-left:.2em;padding:.5em 0 .5em .6em;color:var(--dim);font-size:.86rem;text-decoration:underline;text-underline-offset:.25em;white-space:nowrap}

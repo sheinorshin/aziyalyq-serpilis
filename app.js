@@ -111,7 +111,7 @@ function pin(n) {
 }
 function aim(n) { stage.style.setProperty('--fx', (innerWidth / innerHeight < 1 ? STOPS[n].fx : 50) + '%'); }
 function place() { const W = stage.clientWidth, H = stage.clientHeight, k = Math.max(W / 16, H / 9), w = k * 16, h = k * 9, fx = parseFloat(getComputedStyle(stage).getPropertyValue('--fx')) / 100 || .5; marks.querySelectorAll('.mk').forEach(e => { e.style.left = (W - w) * fx + e.dataset.x * w + 'px'; e.style.top = (H - h) / 2 + e.dataset.y * h + 'px'; }); }
-let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => { if (cur >= 0) { aim(cur); fit(); place(); } }, 120); });
+text.addEventListener('grown', () => fit()); let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => { if (cur >= 0) { aim(cur); fit(); place(); } }, 120); });
 
 /* ── moving through the lesson ── */
 async function go(n) {

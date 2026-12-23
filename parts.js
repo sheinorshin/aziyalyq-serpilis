@@ -61,13 +61,22 @@ const PARTS = (() => {
     box.append(T, txt('p', 's', 'Алғашқы үш тапсырмада топтың балы, соңғы екеуінде өз балың. Дескрипторға қарап, парағыңа қой.')); const L = el('div', 'lvl'); [['9–10', 'Өте жақсы'], ['7–8', 'Жақсы'], ['5–6', 'Талпын']].forEach(x => { const d = el('div'); d.append(txt('b', '', x[0]), txt('span', '', x[1])); L.append(d); }); box.append(L);
   }
 
+  /* the teacher's password, once for a computer: opens the room with the QR that never changes */
+  function gate(box, code) {
+    const f = el('form', 'pass'), i = el('input'), m = txt('p', 's', ''), b = btn('mini gold', 'Ашу', () => {}); b.type = 'submit'; i.type = 'password'; i.autocomplete = 'current-password'; i.required = true; i.placeholder = 'Құпия сөз'; i.setAttribute('aria-label', 'Мұғалімнің құпия сөзі');
+    f.append(txt('p', '', 'Телефон бөлмесін ашу үшін мұғалімнің құпия сөзін енгізіңіз. Бұл компьютерде бір рет сұралады.'), i, b, m); if (code) f.append(btn('link', 'Құпия сөзсіз, бір реттік кодпен ашу', () => ROOM.byCode()));
+    f.onsubmit = async e => { e.preventDefault(); if (!i.value) return; b.disabled = true; m.textContent = 'Тексерілуде…'; try { await ROOM.login(i.value); i.value = ''; } catch (x) { b.disabled = false; m.textContent = x && (x.status === 401 || x.status === 403) ? 'Құпия сөз қате.' : 'Байланыс жоқ. Интернетті тексеріп, қайта көріңіз.'; } }; f.onkeydown = e => e.stopPropagation(); box.append(f);
+  }
+
   /* ── writing by phone ── */
   function room(box, k) {
     const T = TASKS[k], w = el('div', 'join'), a = el('div'), q = el('div', 'qrb'); a.append(txt('p', 'kick', T.name), txt('p', 'ask', T.ask), txt('p', '', T.how)); const t = el('button', 'timer'); t.dataset.sec = T.sec; t.dataset.say = 'Жазу уақыты'; a.append(t);
     if (T.d) { const l = el('ul', 'des'); T.d.forEach(x => l.append(txt('li', '', x))); a.append(l); } w.append(a, q); box.append(w); let shown = '';
     const draw = () => {
-      if (!q.isConnected && shown) return; const s = ROOM.state;
-      if (s === 'live') { if (shown !== ROOM.code) { shown = ROOM.code; q.innerHTML = ROOM.qr(); q.append(txt('p', 'ur', ROOM.url().replace(/^https?:\/\//, '').replace(/#.*/, '')), el('p', 'cd', `код <b>${ROOM.code}</b>`), el('div', 'dots'), txt('p', 'n', '')); } const l = ROOM.list, d = q.querySelector('.dots'); d.innerHTML = ''; l.slice().sort((x, y) => x.g < y.g ? -1 : x.g > y.g ? 1 : 0).forEach(p => { const i = el('i', p[k] ? 'ok' : ''); i.dataset.g = p.g; d.append(i); }); q.querySelector('.n').textContent = l.length ? `${l.filter(p => p[k]).length} / ${l.length} жазды` : 'Камерамен QR-кодты ашыңдар'; }
+      if (!q.isConnected && shown) return; const s = ROOM.state === 'live' && !ROOM.code ? 'wait' : ROOM.state;
+      if (s === 'live') { if (shown !== ROOM.code) { shown = ROOM.code; q.innerHTML = ROOM.qr(); q.append(txt('p', 'ur', ROOM.url().replace(/^https?:\/\//, '').replace(/#.*/, '')), ...(ROOM.one ? [] : [el('p', 'cd', `код <b>${ROOM.code}</b>`)]), el('div', 'dots'), txt('p', 'n', '')); } const l = ROOM.list, d = q.querySelector('.dots'); d.innerHTML = ''; l.slice().sort((x, y) => x.g < y.g ? -1 : x.g > y.g ? 1 : 0).forEach(p => { const i = el('i', p[k] ? 'ok' : ''); i.dataset.g = p.g; d.append(i); }); q.querySelector('.n').textContent = l.length ? `${l.filter(p => p[k]).length} / ${l.length} жазды` : 'Камерамен QR-кодты ашыңдар';
+        if (ROOM.one && k === 'b' && ROOM.list.length && ROOM.age() > 10 && !q.querySelector('.link')) q.append(btn('link', 'Басқа сынып па? Жаңа сабақ бастау', () => { shown = ''; ROOM.fresh(); draw(); }));
+      } else if (s === 'login' || s === 'busy') { if (shown !== s) { shown = s; q.innerHTML = ''; if (s === 'login') gate(q, true); else q.append(txt('p', 'off', 'Қазір басқа компьютерде сабақ жүріп жатыр.'), btn('mini gold', 'Осы компьютерде жалғастыру', () => ROOM.join(true)), btn('mini', 'Жаңа сабақ бастау', () => ROOM.join(false))); } }
       else { const f = s === 'fail' ? 'f' : 'w'; if (shown !== f) { shown = f; q.innerHTML = ''; q.append(s === 'fail' ? txt('p', 'off', 'Интернет жоқ. Жауапты стикерге жазып, тақтаға іліңдер.') : txt('p', 'off', 'Бөлме ашылуда…')); } }
     }; draw(); ROOM.onchange = draw; ROOM.show(k); ROOM.open();
   }
@@ -76,7 +85,7 @@ const PARTS = (() => {
   let top = -1, turn = null;
   function board(box, k) {
     const per = k === 'j' ? 8 : 15, more = {}; let pg = 0; turn = () => { const n = Math.ceil(live().length / per); if (!area.isConnected || (k === 'k' && st.sorted) || pg >= n - 1) return false; pg++; draw(); return true; };      /* a big class: the answers come in pages, so the letters stay big; Next turns the page first */
-    const T = TASKS[k], st = ROOM.mem('board-' + k, {open: {}, hid: {}, col: {}, sorted: false}), keep = () => ROOM.keep('board-' + k, st); ROOM.show('-');
+    const T = TASKS[k], st = ROOM.mem('board-' + k, {open: {}, hid: {}, col: {}, sorted: false}), keep = () => ROOM.keep('board-' + k, st); ROOM.show('-'); if (k === 'j') ROOM.done();
     const h = el('div', 'rh'); h.append(txt('h2', '', k === 'b' ? 'Біздің болжамдарымыз' : k === 'k' ? 'Үш елге ортақ не бар?' : 'Болжам және жауап')); const bar = el('div', 'bar'); h.append(bar); box.append(h);
     const note = txt('p', 's', k === 'b' ? 'Дұрыс-бұрысын қазір айтпаймыз. Сабақ соңында осы болжамдарға қайта ораламыз.' : k === 'k' ? 'Ұқсас жауаптарды топтастырып, ең мықты дәлелді таңдаймыз.' : 'Сабақ басындағы болжам мен соңындағы жауап қатар тұр. Ойың қалай өзгерді?'), area = el('div', 'cards k-' + k), foot = el('p', 's foot'); box.append(note, area, foot);
     const has = p => k === 'j' ? p.j || p.b : p[k], all = () => ROOM.list.filter(p => has(p)), live = () => all().filter(p => !st.hid[p.id]);
@@ -103,7 +112,7 @@ const PARTS = (() => {
         const m = {}; l.forEach(p => { const c = colOf(p); (m[c] = m[c] || []).push(p); }); const best = Object.keys(m).filter(c => c >= 0).sort((a, b) => m[b].length - m[a].length)[0]; top = best === undefined ? -1 : +best;
         FACTORS.concat({name: 'Басқа'}).forEach((f, i) => { const n = i === FACTORS.length ? -1 : i; if (n < 0 && !m[n]) return; const c = el('div', 'col'); c.dataset.c = n; if (n === top) c.classList.add('top'); c.append(el('p', 'ch', `<span></span><b>${(m[n] || []).length}</b>`)); c.querySelector('.ch span').textContent = f.name; const g = m[n] || [], at = (more[n] || 0) % Math.max(1, g.length); g.slice(at, at + 5).forEach(p => c.append(drag(card(p), p))); if (g.length > 5) c.append(btn('mini', `Тағы ${g.length - Math.min(5, g.length - at)}`, () => { more[n] = at + 5 >= g.length ? 0 : at + 5; draw(); })); area.append(c); });
       } else (many ? l.slice(pg * per, pg * per + per) : l).forEach(p => area.append(card(p)));
-      area.style.setProperty('--n', l.length);
+      area.style.setProperty('--n', l.length); area.dispatchEvent(new Event('grown', {bubbles: true}));
     }
     function drag(c, p) {
       c.onpointerdown = e => { if (e.button) return; const x = e.clientX, y = e.clientY; let on = false; const mv = q => { const dx = q.clientX - x, dy = q.clientY - y; if (!on && Math.hypot(dx, dy) > 9) { on = true; c.classList.add('drag'); } if (on) { c.style.transform = `translate(${dx}px,${dy}px)`; const t = under(q); area.querySelectorAll('.col').forEach(o => o.classList.toggle('to', o === t)); } }, under = q => { c.style.pointerEvents = 'none'; const t = document.elementFromPoint(q.clientX, q.clientY); c.style.pointerEvents = ''; return t && t.closest('.col'); }, up = q => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); c.classList.remove('drag'); c.style.transform = ''; if (on) { c.dataset.moved = 1; setTimeout(() => delete c.dataset.moved, 60); const t = q.type === 'pointerup' && under(q); if (t) { st.col[p.id] = +t.dataset.c; keep(); } draw(); } }; addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); }; return c;
@@ -114,7 +123,15 @@ const PARTS = (() => {
 
   /* ── for the teacher, after the lesson: names and answers, a file, delete ── */
   async function teacher(box) {
-    box.innerHTML = ''; box.append(txt('h2', '', 'Оқушылардың жауаптары'), txt('p', 's', 'Мұнда аты-жөні көрінеді, сондықтан сыныпта тақтаға шығармаңыз. Жауаптар тек осы компьютерде ашылады және екі аптадан соң өздігінен өшеді.')); const old = ROOM.old(); if (!old.length) { box.append(txt('p', '', 'Әзірге жауап жоқ.')); return; }
+    box.innerHTML = ''; box.append(txt('h2', '', 'Оқушылардың жауаптары')); const top = el('div', 'one'); box.append(top); const keepOn = ROOM.onchange;
+    const head = () => {
+      if (!top.isConnected) return; const s = ROOM.state; top.innerHTML = ''; if (s === 'wait' || s === 'off') return top.append(txt('p', 's', 'Ашылуда…')); if (!ROOM.one) return;
+      top.append(txt('p', 's', 'Аты-жөні мен жауаптар бөлек бетте, құпия сөзбен ашылады. Ол бетті кез келген телефонда не компьютерде көруге, жауаптарды сол жерде өшіруге болады.')); const b = el('div', 'bar'), a = el('a', 'mini gold', 'Нәтижелер беті'); a.href = 'panel/'; a.target = '_blank'; a.rel = 'noopener'; const c = el('a', 'mini', 'QR-кодты басып шығару'); c.href = 'p/qr.html'; c.target = '_blank'; c.rel = 'noopener'; b.append(a, c); if (s === 'live' || s === 'busy') b.append(btn('mini', 'Бұл компьютерден шығу', () => ROOM.logout())); top.append(b);
+      top.append(txt('h3', '', 'Осы компьютер')); if (s === 'login') gate(top); else top.append(txt('p', 's', 'Дайын: телефон бөлмесі құпия сөзсіз ашылады.'));
+    }; head(); ROOM.onchange = () => { head(); keepOn && keepOn(); }; await ROOM.open(); head(); list(box);
+  }
+  function list(box) {
+    const old = ROOM.old(); if (!old.length) { if (!ROOM.one) box.append(txt('p', '', 'Әзірге жауап жоқ.')); return; } box.append(txt('p', 's', (ROOM.one ? 'Бір реттік кодпен өткен сабақтар. ' : '') + 'Мұнда аты-жөні көрінеді, сондықтан сыныпта тақтаға шығармаңыз. Жауаптар тек осы компьютерде ашылады және екі аптадан соң өздігінен өшеді.'));
     const pick = el('div', 'bar'), out = el('div', 'tt'); box.append(pick, out); let cur = null;
     const show = async o => {
       cur = o; [...pick.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.c === o.code)); out.innerHTML = ''; out.append(txt('p', 's', 'Ашылуда…')); let l; try { l = await ROOM.peek(o.code); } catch (e) { out.innerHTML = ''; out.append(txt('p', '', 'Ашылмады. Интернетті тексеріңіз.')); return; } if (cur !== o) return; out.innerHTML = '';

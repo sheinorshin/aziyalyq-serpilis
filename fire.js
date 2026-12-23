@@ -81,14 +81,22 @@
   function Local(role) { this.role = role; var k = 'serpilis:demo-uid-' + role, u = lsGet(k); if (!u) { u = 'demo-' + rid(8); lsSet(k, u); } this.user = { uid: u }; }
   Local.prototype.signIn = function () { return Promise.resolve(this.user); };
   Local.prototype._all = function () { return lsGet('serpilis:demo-db') || {}; };
-  Local.prototype.get = function (p) { var t = this._all(); p.split('/').forEach(function (k) { t = t == null ? null : t[k]; }); return Promise.resolve(t === undefined ? null : t); };
+  Local.prototype._no = function (p) {              /* the preview behaves like the real rules: demo-old = no new rules yet, demo-lock = a password is asked */
+    if (!/^lessons\//.test(p)) return null; var bad = Object.assign(new Error('401'), { status: 401 }), t = this._all().lessons, me = this.user.uid, L = t && t.serpilis || {}, is = function (k) { return L[k] && L[k][me]; };
+    if (lsGet('serpilis:demo-old')) return bad; if (!lsGet('serpilis:demo-lock')) return null;
+    if (/\/names$/.test(p) && !is('panel')) return bad; if (/\/ans(\/[^/]*)?$/.test(p) && !is('board') && !is('panel')) return bad; return null;
+  };
+  Local.prototype.get = function (p) { var x = this._no(p); if (x) return Promise.reject(x); var t = this._all(); p.split('/').forEach(function (k) { t = t == null ? null : t[k]; }); return Promise.resolve(t === undefined ? null : t); };
   Local.prototype.put = function (p, v) {
+    if (/^lessons\/serpilis\/(board|panel)\//.test(p) && v && lsGet('serpilis:demo-lock') && v !== lsGet('serpilis:demo-lock')) return Promise.reject(Object.assign(new Error('401'), { status: 401 }));
     var t = this._all(); v = JSON.parse(JSON.stringify(v), function (k, x) { return x && x['.sv'] ? Date.now() : x; });
     lsSet('serpilis:demo-db', setAt(t, p, v)); return new Promise(function (r) { setTimeout(function () { r(v); }, 450); });
   };
   Local.prototype.del = function (p) { return this.put(p, null); };
   Local.prototype.listen = function (p, cb, st) { var s = this; function f() { s.get(p).then(cb); } st && st('live'); f(); var h = function (e) { if (e.key === 'serpilis:demo-db') f(); }; addEventListener('storage', h); return { close: function () { removeEventListener('storage', h); } }; };
 
-  window.PF = { DEMO: DEMO, make: function (role) { return DEMO ? new Local(role) : new Fire(role); }, TS: Fire.TS, rid: rid,
+  /* the same password as on the panel of the Тағдыр survey: only its fingerprint ever leaves the page */
+  function hash(pw) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode('tagdyr-pikir:' + pw)).then(function (h) { return Array.prototype.map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+  window.PF = { DEMO: DEMO, hash: hash, make: function (role) { return DEMO ? new Local(role) : new Fire(role); }, TS: Fire.TS, rid: rid,
     page: 'https://sheinorshin.github.io/aziyalyq-serpilis/p/' };
 })();

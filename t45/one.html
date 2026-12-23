@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><title>trial</title><style>html,body{margin:0;height:100%;background:#333}iframe{border:0;width:100%;height:100vh}</style><script>
+const Q=new URLSearchParams(location.search),t0=Date.now()-86400000*2,s1=String(t0),s2=String(Date.now()-600000),n={},a={},N=['Айша Нұрланқызы','Ерлан Бақыт','Дана Серікова','Мадина Әли','Нұрсұлтан Қайрат','Арман Сейіт','Томирис Жан'];n[s1]={};a[s1]={};n[s2]={};a[s2]={};
+const B=['АҚШ ақша берді деп ойлаймын','Халық көп оқыды, мамандар шықты','Елде бәрі бірге еңбек етті'],K=['Білім мен еңбек: үш елде де мамандар дайындалды, сондықтан зауыттар жұмыс істеді','Экспорт, тауарды шетке сатты','Мемлекет жоспар жасады: бесжылдық, реформалар'],J=['Үш елде де мемлекет білімге ақша бөлді, оқыған жұмысшылар экспортқа тауар шығарды','Ең бастысы мемлекеттің жоспары, себебі ресурс жоқ болды'];
+N.forEach((x,i)=>{const g=['jp','kr','sg'][i%3];n[s1]['u'+i+'-0']={n:x,g};a[s1]['u'+i+'-0']={g,b:B[i%3],k:K[i%3],...(i%4?{j:J[i%2]}:{})};if(i<4){n[s2]['u'+i+'-0']={n:x,g};a[s2]['u'+i+'-0']={g,...(i%2?{b:B[i%3]}:{})};}});
+if(!Q.has('keep')){Object.keys(localStorage).filter(k=>/^serpilis:/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.setItem('serpilis:demo-db',JSON.stringify({lessons:{serpilis:{names:n,ans:a,now:{s:s2,cur:Q.get('cur')||'b',t:Date.now(),u:'x',fin:!!Q.has('fin')}}}}));if(Q.has('lock'))localStorage.setItem('serpilis:demo-lock','"'+'a'.repeat(64)+'"');}
+document.write('<iframe src="'+(Q.get('p')||'../panel/')+'?demo"></iframe>');
+</script>
