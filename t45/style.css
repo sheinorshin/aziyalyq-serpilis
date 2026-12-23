@@ -237,7 +237,8 @@ h2+.laws{margin-top:1.4em}
 .mk.in i{transform:none}
 .mk span{position:absolute;bottom:calc(var(--h,60px) + 12px);left:0;translate:-50% 0;white-space:nowrap;font-size:1.02em;font-weight:500;line-height:1.25;padding:.3em .75em;border-radius:.4em;background:rgba(6,8,13,.62)}
 
-#top{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:1em;padding:max(10px,var(--ey)) max(14px,var(--ex))}
+#top{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:1em;padding:max(10px,var(--ey)) max(14px,var(--ex));pointer-events:none}
+#top>*{pointer-events:auto}#chapter,#clock{pointer-events:none!important}
 #bowl{width:4.1em;height:4.1em;padding:0;flex:none;transition:scale .3s}
 #bowl:hover{scale:1.08}
 .pot{width:100%;height:100%;overflow:visible}
