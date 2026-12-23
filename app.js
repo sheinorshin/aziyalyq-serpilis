@@ -4,7 +4,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = -1, step = 0, busy = false, started = 0, front = null, wish = null, MARKS = {}, stageSec = CHAPTERS.map(() => 0);
 
 /* ── files: every film piece is fetched once, kept as a blob for this lesson and in the browser's store for the next one ── */
-const AV1 = !!$('#va').canPlayType('video/mp4; codecs="av01.0.08M.10"'), DIR = AV1 ? 'video/a/' : 'video/h/', SIZE = (window.SIZES || {})[AV1 ? 'a' : 'h'] || {}, HAS = n => n in SIZE;
+const DIR = 'video/h/', SIZE = (window.SIZES || {}).h || {}, HAS = n => n in SIZE;
 const FIRST = ['loop0', 'go1', 'loop1'], blobs = {}, got = {}, url = n => `${DIR}${n}.mp4?${SIZE[n]}`;
 const store = (window.caches ? caches.open('serpilis') : Promise.reject()).catch(() => null);
 store.then(async c => { if (!c) return; const ok = new Set(Object.keys(SIZE).map(n => new URL(url(n), location).href)); for (const r of await c.keys()) if (!ok.has(r.url)) c.delete(r); }).catch(() => {});
@@ -37,7 +37,8 @@ function unlock() { const b = $('.go'); if (b && b.disabled) { b.disabled = fals
 /* ── picture: two stacked players that hand over to each other ── */
 const va = $('#va'), vb = $('#vb'), poster = $('#poster');
 const other = () => front === va ? vb : va;
-function show(v) { v.style.zIndex = 2; const o = other() === v ? front : other(); if (o) o.style.zIndex = 1; v.classList.add('on'); const old = front; front = v; v.style.visibility = ''; if (old && old !== v) setTimeout(() => { if (front !== old) { old.classList.remove('on'); old.pause(); } }, 380); }
+function show(v) { v.style.zIndex = 2; const o = other() === v ? front : other(); if (o) o.style.zIndex = 1; v.classList.add('on'); const old = front, was = old && old.dataset.n; front = v; if (old && old !== v) setTimeout(() => { if (front !== old && old.dataset.n === was) { old.classList.remove('on'); free(old); } }, 380); }
+function free(v) { v.pause(); delete v.dataset.n; v.oncanplay = v.onerror = null; v.removeAttribute('src'); v.load(); }      /* a film nobody sees gives its decoder back */
 async function cue(v, name, loop) {
   const src = await load(name, true); if (v.dataset.n !== name) { v.src = src; v.dataset.n = name; } v.loop = !!loop; v.pause(); try { v.currentTime = 0; } catch (e) {}
   await new Promise((ok, no) => { if (v.readyState >= 3) return ok(); const t = setTimeout(ok, 4000); v.oncanplay = () => { clearTimeout(t); ok(); }; v.onerror = () => { clearTimeout(t); no(new Error('video')); }; });
@@ -49,12 +50,12 @@ async function hold(n) {            /* resting picture of a stop: it keeps movin
   catch (e) { if (front && !front.loop) { front.classList.remove('on'); front = null; } setTimeout(() => { if (cur === n && !busy && !(front && front.dataset.n === film)) hold(n); }, 2500); }
 }
 async function fly(name, n) {       /* one flight, then straight into the idle picture */
-  const v = other(); await cue(v, name); await v.play(); drift(0); show(v); let said = false; const cs = name.startsWith('go') && STOPS[n].caps || [];
+  const v = other(); await cue(v, name); await v.play(); show(v); let said = false; const cs = name.startsWith('go') && STOPS[n].caps || [];
   await new Promise(ok => {
     const nextV = setTimeout(() => cue(other(), 'loop' + n, true).catch(() => {}), 450);
     const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') { clearTimeout(nextV); return ok(); } requestAnimationFrame(tick); }; tick();
   });
-  cap(''); wish = null; await hold(n); drift(1); if (!said) words(n);
+  cap(''); wish = null; await hold(n); if (!said) words(n);
 }
 
 const capEl = $('#cap'); function cap(t) { t = t || ''; if (capEl.dataset.t === t) return; capEl.dataset.t = t; if (t) capEl.textContent = t; capEl.classList.toggle('in', !!t); }
@@ -124,7 +125,7 @@ async function go(n) {
     else if (on) await fly(`go${n}`, n);
     else if (back && got['back' + from] === 1) await fly(`back${from}`, n);
     else { await hold(n); words(n); }
-  } catch (e) { await hold(n); drift(1); words(n); }
+  } catch (e) { await hold(n); words(n); }
   if (n > 1 && HAS('back' + n) && part(MAIN) === 1) load(`back${n}`).catch(() => {}); busy = false; hud();
 }
 function next() { if (STOPS[cur].end) return; if (busy) { wish = 'skip'; return; } if (reveal()) return; go(cur + 1); }
@@ -133,10 +134,6 @@ function begin() { started = Date.now(); $('#clock').hidden = false; go(1); }
 function again() {                  /* the next class starts clean: clock, stage times, votes, removed cause */
   if (busy) return; started = 0; stageSec.fill(0); out = 0; for (const k in votes) delete votes[k]; $('#clock').hidden = true; $('#ctime').textContent = '40:00'; $('#cstage').textContent = ''; go(0);
 }
-
-/* ── the held camera is never quite still: a slow push and drift, eased out before each flight ── */
-let dw = 1, da = 1, d0 = 0; const drift = x => { dw = x; };
-if (!reduced) { const mv = $('#view'), f = t => { const k = Math.min(.1, (t - (d0 || t)) / 1000); d0 = t; da += (dw - da) * Math.min(1, k * (dw ? .55 : 3.2)); const s = Math.sin, z = 1.018 + da * (.024 - .022 * Math.cos(t / 7600)), x = da * 9 * s(t / 6100), y = da * 5 * s(t / 4700 + 1); mv.style.transform = `translate3d(calc(var(--px,0px) + ${x.toFixed(2)}px),calc(var(--py,0px) + ${y.toFixed(2)}px),0) scale(${z.toFixed(5)})`; requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 /* ── bowl map, plan, clock ── */
 function pot(el, act) {
@@ -161,7 +158,6 @@ addEventListener('keydown', e => {
   else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); prev(); } else if (/^[fFаА]$/.test(k)) full();
 });
 let sx = null; stage.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive: true}); stage.addEventListener('touchend', e => { if (sx === null || !started) return; const d = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(d) > 70) d < 0 ? next() : prev(); });
-if (!reduced) stage.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; stage.style.setProperty('--px', (.5 - e.clientX / innerWidth) * 14 + 'px'); stage.style.setProperty('--py', (.5 - e.clientY / innerHeight) * 9 + 'px'); });
 
 MARKS = window.PINS || {}; pot($('#bowl')); pot($('#bigbowl'));
 stage.classList.add('title'); cur = 0; hud(); words(0); prefetch().catch(() => {}); hold(0);
