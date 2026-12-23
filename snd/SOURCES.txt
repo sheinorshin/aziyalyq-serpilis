@@ -26,16 +26,16 @@ Creative Commons Attribution (CC BY, https://creativecommons.org/licenses/by/3.0
 "garbage_truck.wav" by Corsica_S, http://www.freesound.org/people/Corsica_S/sounds/18527/
 "WW2AirplaneFlyover.wav" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/43807/
 "Wood_Creak_ 01" by dheming, http://www.freesound.org/people/dheming/sounds/128659/
-"Daintree Rainforrest Birds 2.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/38560/
 "Daintree Rainforrest Birds 1.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/38559/
 "Gentle Sea On Flat Beach.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/43760/
-"20080322.wind.strong.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51037/
-"20080322.wind.medium.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51036/
+"Daintree Rainforrest Birds 2.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/38560/
 "20101121.wind.howl.furious.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109371/
 "20070303.frogs.flac" by dobroide, http://www.freesound.org/people/dobroide/sounds/31836/
 "20101121.wind.howl.soft.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109374/
-"20080322.wind.light.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51035/
+"20080322.wind.strong.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51037/
 "20070218.el.lobo.hens.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/31251/
+"20080322.wind.medium.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51036/
+"20080322.wind.light.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51035/
 "Birds of the Weerribben-1.aiff" by ducksingel, http://www.freesound.org/people/ducksingel/sounds/155577/
 "wedding cars.wav" by ERH, http://www.freesound.org/people/ERH/sounds/28808/
 "Fw-190 Flyby" by Fight2FlyPhoto, http://www.freesound.org/people/Fight2FlyPhoto/sounds/143562/
@@ -43,11 +43,11 @@ Creative Commons Attribution (CC BY, https://creativecommons.org/licenses/by/3.0
 "Wren and other birds.wav" by inchadney, http://www.freesound.org/people/inchadney/sounds/54918/
 "Moped Motor.wav" by JustinBW, http://www.freesound.org/people/JustinBW/sounds/78651/
 "Fire_Crackles(No Room).wav" by Krisboruff, http://www.freesound.org/people/Krisboruff/sounds/17742/
-"Wind, strong. through rocks 2.wav" by Leandros.Ntounis, http://www.freesound.org/people/Leandros.Ntounis/sounds/163608/
 "Wind, strong. through rocks 1.wav" by Leandros.Ntounis, http://www.freesound.org/people/Leandros.Ntounis/sounds/163609/
+"Wind, strong. through rocks 2.wav" by Leandros.Ntounis, http://www.freesound.org/people/Leandros.Ntounis/sounds/163608/
 "Triumph start and idle.wav" by lonemonk, http://www.freesound.org/people/lonemonk/sounds/107228/
-"fireworks_city-periphery_2013.wav" by matucha, http://www.freesound.org/people/matucha/sounds/172922/
 "fireworks_2009_distant.wav" by matucha, http://www.freesound.org/people/matucha/sounds/115546/
+"fireworks_city-periphery_2013.wav" by matucha, http://www.freesound.org/people/matucha/sounds/172922/
 "trains_on_bridge.wav" by reinsamba, http://www.freesound.org/people/reinsamba/sounds/54065/
 "Breaking_Glass_21.wav" by RSilveira_88, http://www.freesound.org/people/RSilveira_88/sounds/216280/
 "Close sea waves" by slag777, http://www.freesound.org/people/slag777/sounds/167063/
@@ -61,16 +61,16 @@ Public domain (CC0 1.0):
 "Evening_crickets.wav" by adneonlux, http://www.freesound.org/people/adneonlux/sounds/195707/
 "Breaking Glass #3.wav" by Agaxly, http://www.freesound.org/people/Agaxly/sounds/233605/
 "creaking-wood-screws.AIF" by alienistcog, http://www.freesound.org/people/alienistcog/sounds/123712/
-"glass-shattering_02.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203374/
 "glass-shattering_01.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203375/
-"Lightening.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
+"glass-shattering_02.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203374/
 "Thunder.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156993/
+"Lightening.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
 "Cock-a-doodle-doo" by cocoricosound, http://www.freesound.org/people/cocoricosound/sounds/208021/
-"Fireworks July 4, 2012" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/160614/
 "Fireworks July 3, 2012" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/160563/
+"Fireworks July 4, 2012" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/160614/
 "binaural-birds-06-05-2013.flac" by dwareing, http://www.freesound.org/people/dwareing/sounds/187769/
-"Diesel-drive.wav" by fastson, http://www.freesound.org/people/fastson/sounds/243783/
 "Diesel-drive2.wav" by fastson, http://www.freesound.org/people/fastson/sounds/243773/
+"Diesel-drive.wav" by fastson, http://www.freesound.org/people/fastson/sounds/243783/
 "Brussels Train Station" by felix.blume, http://www.freesound.org/people/felix.blume/sounds/159445/
 "Washing Machine. close recording." by felix.blume, http://www.freesound.org/people/felix.blume/sounds/188726/
 "Dock,Wood,Creak,Water,Laping.wav" by Filipe Chagas, http://www.freesound.org/people/Filipe%20Chagas/sounds/91912/
@@ -79,8 +79,8 @@ Public domain (CC0 1.0):
 "water dripping 1" by hybu, http://www.freesound.org/people/hybu/sounds/139748/
 "Diesel Truck Idling Front.wav" by ibirdfilm, http://www.freesound.org/people/ibirdfilm/sounds/128160/
 "Walking on pavement.wav" by JohnsonBrandEditing, http://www.freesound.org/people/JohnsonBrandEditing/sounds/244310/
-"starlings2.wav" by keweldog, http://www.freesound.org/people/keweldog/sounds/223125/
 "general birdsong.wav" by keweldog, http://www.freesound.org/people/keweldog/sounds/223127/
+"starlings2.wav" by keweldog, http://www.freesound.org/people/keweldog/sounds/223125/
 "roaring wind.aiff" by klangfabrik, http://www.freesound.org/people/klangfabrik/sounds/117773/
 "Crickets and Other Insects" by kslagerman, http://www.freesound.org/people/kslagerman/sounds/155766/
 "Washing Machine Working" by LanDub, http://www.freesound.org/people/LanDub/sounds/181977/

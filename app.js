@@ -33,7 +33,7 @@ function tell() {
 }
 const PICS = {}, pics = () => FILMS.forEach(f => { (PICS[f] = PICS[f] || new Image()).src = `img/s${f}.jpg`; }); async function prefetch() { const my = ++round; if (still()) pics(); for (const l of [MAIN, LATER]) for (const n of l) { if (my !== round || !HAS(n)) continue; if (n === 'loop19') pics(); /* what the class needs next always goes first */
     const nf = cur > 0 && FILMS[FILMS.indexOf(filmOf(cur)) + 1], ahead = nf ? [`go${nf}`, `loop${nf}`].find(n => HAS(n) && !jobs[url(n)]) : null; if (ahead) { await load(ahead).catch(() => {}); }
-    for (let t = 0; t < 3 && my === round; t++) try { await load(n); break; } catch (e) { if (t === 2 && FIRST.includes(n)) unlock(); await new Promise(r => setTimeout(r, 1500 * (t + 1))); } } }
+    for (let t = 0; t < 3 && my === round; t++) try { await load(n); if (n === FIRST[2]) setTimeout(SOUND.all, 1500); break; } catch (e) { if (t === 2 && FIRST.includes(n)) unlock(); await new Promise(r => setTimeout(r, 1500 * (t + 1))); } } }
 function unlock() { const b = $('.go'); if (b && b.disabled) { b.disabled = false; b.style.setProperty('--p', 1); b.querySelector('span').textContent = 'Сабақты бастау'; } }
 
 /* ── picture: two stacked players that hand over to each other ── */
@@ -56,11 +56,11 @@ async function hold(n) {            /* resting picture of a stop: it keeps movin
   catch (e) { if (front && !front.loop) { front.classList.remove('on'); free(front); front = null; } setTimeout(() => { if (cur === n && !busy && my === round && !(front && front.dataset.n === url(name))) hold(n); }, 2500); }
 }
 async function fly(name, n) {       /* one flight, then straight into the idle picture */
-  const v = other(); await cue(v, name); await v.play(); show(v); let said = false, ready = false; const cs = name.startsWith('go') && CAPS[filmOf(n)] || [];
+  const v = other(); await Promise.all([cue(v, name), SOUND.ready(name)]); await v.play(); show(v); SOUND.fly(name, v); let said = false, near = false, ready = false; const cs = name.startsWith('go') && CAPS[filmOf(n)] || [];
   await new Promise(ok => {
-    const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; if (!ready && left < 2 && v.currentTime > .45) { ready = true; cue(other(), 'loop' + filmOf(n), true).catch(() => {}); } cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') return ok(); requestAnimationFrame(tick); }; tick();
+    const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; if (!ready && left < 2 && v.currentTime > .45) { ready = true; cue(other(), 'loop' + filmOf(n), true).catch(() => {}); } cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!near && left < 1.1) { near = true; SOUND.place(filmOf(n), 3.4, true); } if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') return ok(); requestAnimationFrame(tick); }; tick();
   });
-  cap(''); wish = null; await hold(n); if (!said) words(n);
+  SOUND.land(wish === 'skip'); cap(''); wish = null; await hold(n); if (!said) words(n);
 }
 
 const capEl = $('#cap'); function cap(t) { t = t || ''; if (capEl.dataset.t === t) return; capEl.dataset.t = t; if (t) capEl.textContent = t; capEl.classList.toggle('in', !!t); }
@@ -69,10 +69,10 @@ const capEl = $('#cap'); function cap(t) { t = t || ''; if (capEl.dataset.t === 
 let out = 0;
 async function cut(i, box) {
   if (busy) return; busy = true; const n = cur, was = out, bs = [...box.querySelectorAll('button')], say = box.querySelector('p'); say.classList.remove('in'); bs.forEach((b, k) => b.classList.toggle('off', k + 1 === i && was !== i));
-  try { if (was) { await once('backx' + was); await hold(n); } out = 0; if (was !== i) { await once('gox' + i); out = i; } } catch (e) { out = was === i ? 0 : i; }
+  try { if (was) { await once('backx' + was); await hold(n); } out = 0; SOUND.broken(was !== i); if (was !== i) { await once('gox' + i); out = i; } } catch (e) { out = was === i ? 0 : i; }
   if (cur === n && out) { say.textContent = box.dataset.say.split('|')[out - 1]; say.classList.add('in'); } busy = false;
 }
-async function once(name) { if (still()) return; const v = other(); await cue(v, name); await v.play(); show(v); await new Promise(ok => { const t = () => v.ended || v.duration - v.currentTime < .03 || front !== v ? ok() : requestAnimationFrame(t); t(); }); }
+async function once(name) { if (still()) return; const v = other(); await Promise.all([cue(v, name), SOUND.ready(name)]); await v.play(); show(v); SOUND.fly(name, v); await new Promise(ok => { const t = () => v.ended || v.duration - v.currentTime < .03 || front !== v ? ok() : requestAnimationFrame(t); t(); }); SOUND.land(); }
 function cutBox(d) {
   const o = FACTORS.map(f => [f.name, f.say]); d.dataset.say = o.map(x => x[1]).join('|'); out = 0;
   o.forEach((x, i) => { const b = document.createElement('button'); if (i === PARTS.top()) { b.className = 'pick'; b.title = 'Сынып таңдауы'; } b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg><span></span>'; b.lastChild.textContent = x[0]; b.onclick = () => cut(i + 1, d); d.append(b); }); d.append(document.createElement('p'));
@@ -87,18 +87,18 @@ function words(n, all) {
   [...(s.steps || []), ...(s.last ? [s.last] : [])].forEach(h => { const d = document.createElement('div'); d.className = 'step'; d.innerHTML = h; text.append(d); acts.push({on: () => d.classList.add('in'), off: () => d.classList.remove('in')}); });
   text.classList.toggle('end', !!s.end); if (s.end) { const b = document.createElement('button'); b.className = 'again r'; b.style.setProperty('--i', 6); b.textContent = 'Сабақты басынан бастау'; b.onclick = again; text.append(b); }
   if (s.start) { const b = document.createElement('button'); b.className = 'go r'; b.style.setProperty('--i', 3); b.disabled = true; b.innerHTML = '<u></u><span>Жүктелуде</span>'; b.onclick = begin; const w = document.createElement('p'); w.className = 's whole r'; w.style.setProperty('--i', 4); const q = document.createElement('button'); q.className = 'light r'; q.style.setProperty('--i', 5); q.onclick = () => quality(level ? 0 : 1, true); text.append(b, w, q); marksQ(); tell(); }
-  text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (step < acts.length) reveal(); fit(); pin(n); hud();
+  text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (step < acts.length) { acts[step++].on(); } fit(); pin(n); hud();
 }
 function fit() {                    /* big letters for the back row; if a step has more to say than the screen is high, its words shrink just enough */
   text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const S = STOPS[cur] || {}, room = stage.clientHeight * (S.start ? .80 : S.wide ? .735 : .70);
   for (let i = 0; i < 6 && text.offsetHeight > room; i++) { k *= Math.max(.86, Math.sqrt(room / text.offsetHeight)); text.style.fontSize = k.toFixed(3) + 'em'; } text.classList.remove('meas');
 }
 function hush() { text.classList.add('out'); stage.classList.remove('read'); marks.querySelectorAll('.mk').forEach(m => m.classList.remove('in')); }
-let acts = []; function reveal() { if (step >= acts.length) return PARTS.turn(); acts[step++].on(); hud(); return true; }
+let acts = []; function reveal() { if (step >= acts.length) { const t = PARTS.turn(); if (t) SOUND.ui('open', 5); return t; } acts[step++].on(); SOUND.ui('open', [0, 3, 5, 7, 10, 12][(step - 1) % 6]); hud(); return true; }
 function timer(b) {
-  const full = +b.dataset.sec; let left = full, id = 0; const f = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  const full = +b.dataset.sec; let left = full, id = 0; const run = on => SOUND.timer(on); const f = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   b.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/><circle cx="18" cy="18" r="15.9"/></svg><span></span>'; const s = b.querySelector('span'), draw = () => { s.textContent = left ? `${b.dataset.say ? b.dataset.say + ' ' : ''}${f(left)}` : 'Уақыт бітті'; b.style.setProperty('--t', left / full * 100); b.classList.toggle('end', !left); }; draw();
-  b.onclick = () => { if (!left) { left = full; clearInterval(id); id = 0; } else if (id) { clearInterval(id); id = 0; } else id = setInterval(() => { if (!b.isConnected) return clearInterval(id); left--; if (!left) { clearInterval(id); id = 0; } draw(); }, 1000); draw(); };
+  b.onclick = () => { if (!left) { left = full; clearInterval(id); id = 0; } else if (id) { clearInterval(id); id = 0; } else id = setInterval(() => { if (!b.isConnected) return clearInterval(id); left--; if (!left) { clearInterval(id); id = 0; run(false); SOUND.ui('end'); } draw(); }, 1000); run(!!id); draw(); };
 }
 const votes = {};
 function vote(d) {
@@ -121,7 +121,7 @@ async function go(n) {
     for (let t = 0; t < 4; t++) try { await Promise.all(l.map(x => load(x, true))); break; } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     clearTimeout(slow); need = null; $('#wait').hidden = true; $('#next').classList.remove('load'); wish = null;
   }
-  hush(); if (out) { const o = out; out = 0; if (HAS('backx' + o)) try { await once('backx' + o); } catch (e) {} }      /* the removed cause goes back first */
+  hush(); SOUND.timer(false); SOUND.broken(false); if (out) { const o = out; out = 0; if (HAS('backx' + o)) try { await once('backx' + o); } catch (e) {} }      /* the removed cause goes back first */
   cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('thanks', !!STOPS[n].end); stage.classList.toggle('lift', ['10', '17', '18'].includes(F)); hud();
   aim(n); if (STOPS[n].sc) stage.style.setProperty('--sc', STOPS[n].sc); else stage.style.removeProperty('--sc');
   try {
@@ -131,11 +131,11 @@ async function go(n) {
     else if (back && got[url('back' + A)] === 1) await fly(`back${A}`, n);
     else { await hold(n); words(n); }
   } catch (e) { await hold(n); words(n); }
-  if (n > 1 && HAS('back' + F) && part(MAIN) === 1) load(`back${F}`).catch(() => {}); busy = false; hud();
+  if (n > 1 && HAS('back' + F) && part(MAIN) === 1) load(`back${F}`).catch(() => {}); busy = false; hud(); SOUND.arrive(F, STOPS[n], FILMS[FILMS.indexOf(F) + 1]);
 }
 function next() { if (STOPS[cur].end) return; if (busy) { wish = 'skip'; return; } if (reveal()) return; go(cur + 1); }
 function prev() { if (busy) return; if (step) { acts[--step].off(); hud(); return; } go(cur - 1); }
-function begin() { started = Date.now(); $('#clock').hidden = false; ROOM.open(); go(1); }
+function begin() { SOUND.open(); started = Date.now(); $('#clock').hidden = false; ROOM.open(); go(1); }
 function again() {                  /* the next class starts clean: clock, stage times, votes, removed cause */
   if (busy) return; started = 0; stageSec.fill(0); out = 0; for (const k in votes) delete votes[k]; PARTS.clear(); ROOM.leave(); $('#clock').hidden = true; $('#ctime').textContent = TOTAL / 60 + ':00'; $('#cstage').textContent = ''; go(0);
 }
@@ -166,7 +166,7 @@ function hud() {
   document.querySelectorAll('.sh').forEach(e => { const i = +e.dataset.i; const sh = F <= 3 ? (F >= 2 ? 0 : -1) : F <= 7 ? 1 : F <= 9 ? 2 : -1; e.classList.toggle('done', F === '0' || mended.has(i)); e.classList.toggle('now', sh === i && !mended.has(i)); });
   document.querySelectorAll('.gold').forEach(e => e.classList.toggle('on', mended.has(+e.dataset.a) && mended.has(+e.dataset.b)));
   $('#chapter').textContent = cur ? c.name : ''; const last = !!(STOPS[cur + 1] || {}).end && step >= acts.length; $('#next').hidden = !!s.end; $('#clock').style.opacity = s.end ? 0 : ''; $('#next span').textContent = last ? 'Сабақты аяқтау' : 'Алға'; if (s.end) $('#chapter').textContent = ''; $('#prev').disabled = cur <= 0;
-  $('#chapters').innerHTML = ''; CHAPTERS.forEach((h, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = '<span></span><span></span>'; b.children[0].textContent = h.name; b.children[1].textContent = h.soon ? 'дайындалуда' : h.min + ' мин'; b.disabled = !!h.soon; if (i === s.ch) b.className = 'here'; b.onclick = () => { plan(false); if (!started) { started = Date.now(); $('#clock').hidden = false; ROOM.open(); } go(STOPS.findIndex(x => x.ch === i && (i || cur === 0 || !x.start))); }; li.append(b); $('#chapters').append(li); });
+  $('#chapters').innerHTML = ''; CHAPTERS.forEach((h, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = '<span></span><span></span>'; b.children[0].textContent = h.name; b.children[1].textContent = h.soon ? 'дайындалуда' : h.min + ' мин'; b.disabled = !!h.soon; if (i === s.ch) b.className = 'here'; b.onclick = () => { plan(false); if (!started) { SOUND.open(); started = Date.now(); $('#clock').hidden = false; ROOM.open(); } go(STOPS.findIndex(x => x.ch === i && (i || cur === 0 || !x.start))); }; li.append(b); $('#chapters').append(li); });
 }
 function plan(on) { $('#plan').hidden = !on; if (on) $('#pclose').focus(); }
 setInterval(() => { if (!started || (STOPS[cur] || {}).end) return; const s = STOPS[cur], t = TOTAL - Math.floor((Date.now() - started) / 1000), f = x => `${x < 0 ? '+' : ''}${Math.floor(Math.abs(x) / 60)}:${String(Math.abs(x) % 60).padStart(2, '0')}`; $('#ctime').textContent = f(t); if (s) { stageSec[s.ch]++; $('#cstage').textContent = 'кезең ' + f(CHAPTERS[s.ch].min * 60 - stageSec[s.ch]); } }, 1000);
@@ -177,11 +177,11 @@ const full = () => { document.fullscreenElement ? document.exitFullscreen() : (d
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === 'Escape') { const z = $('.zoom'); if (z) return z.remove(); return plan(false); } if ($('.zoom')) return; if (!$('#plan').hidden) return;
   if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && document.activeElement.tagName !== 'BUTTON')) { e.preventDefault(); if (cur === 0) { const b = $('.go'); if (b && !b.disabled) begin(); } else next(); }
-  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); prev(); } else if (/^[fFаА]$/.test(k)) full();
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); prev(); } else if (/^[fFаА]$/.test(k)) full(); else if (/^[mMьЬ]$/.test(k)) SOUND.toggle();
 });
 let sx = null; stage.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive: true}); stage.addEventListener('touchend', e => { if (sx === null || !started || e.target.closest('.cards,.zoom')) { sx = null; return; } const d = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(d) > 70) d < 0 ? next() : prev(); });
 
 MARKS = window.PINS || {}; pot($('#bowl')); pot($('#bigbowl'));
-stage.classList.add('title'); cur = 0; hud(); words(0); prefetch().catch(() => {}); hold(0); setTimeout(PARTS.ahead, 2500);
+stage.classList.add('title'); cur = 0; hud(); words(0); SOUND.first(); prefetch().catch(() => {}); hold(0); setTimeout(PARTS.ahead, 2500);
 $('#names').onclick = () => { const t = $('#tch'); t.hidden = false; PARTS.teacher(t.firstElementChild); }; $('#tch').onclick = e => { if (e.target.closest('.tx') || e.target.id === 'tch') $('#tch').hidden = true; };
 }

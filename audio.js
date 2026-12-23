@@ -52,7 +52,7 @@ const SOUND = (() => {
     if (back) { const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 3800; g.connect(l); l.connect(fx); } else g.connect(fx); if (at < b.duration) s.start(0, at); return {s, g, at, t: ctx.currentTime, b, v, back};
   }
   async function fly(k, v) {
-    if (!ctx || mode === 'off') return; const back = k.startsWith('back'), src = v.dataset.n, f = k.replace(/^back/, 'go'); stop(.4); flight = {wait: 1}; const me = flight; mood(.5); let b = await buf(f); if (flight !== me) return; if (!b || v.dataset.n !== src || v.ended) { flight = null; return mood(1.5); }
+    if (!ctx || mode === 'off') return; const back = k.startsWith('back'), src = v.dataset.n, f = k.replace(/^back/, 'go'); stop(.4); flight = {wait: 1}; const me = flight; mood(.9); let b = await buf(f); if (flight !== me) return; if (!b || v.dataset.n !== src || v.ended) { flight = null; return mood(1.5); }
     if (back) b = turned(b, v.duration); flight = run(b, v, back); let fixes = 0; clearInterval(watch); const mine = () => flight && flight.v === v && v.dataset.n === src;
     watch = setInterval(() => {              /* a film that stumbles takes its sound along */
       if (!mine() || v.ended) return clearInterval(watch); if (v.paused) return; const off = flight.at + ctx.currentTime - flight.t - lag() - v.currentTime; if (Math.abs(off) > .14 && fixes < 6) { fixes++; const o = flight; hushed(o, .05); flight = run(b, v, back); }
