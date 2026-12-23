@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><p id="o"></p><script>
+const K='serpilis:demo-db',T=JSON.parse(localStorage.getItem(K)||'{}'),B=['Елде бәрі бірге еңбек етті','АҚШ ақша берді деп ойлаймын','Халық көп оқыды, мамандар шықты','Зауыттар салып, тауарын шетке сатты','Үкімет жоспар жасап, соны орындады','Арзан жұмыс күші болды'],
+C=['Білім мен еңбек: үш елде де мамандар дайындалды, сондықтан зауыттар жұмыс істеді','Экспорт, тауарды шетке сатты','Шетел инвестициясы, АҚШ капиталы','Мемлекет жоспар жасады: бесжылдық, реформалар','Тұлғаның шешімі','Білім'],J=['Үш елде де мемлекет білімге ақша бөлді, оқыған жұмысшылар экспортқа тауар шығарды','Ең бастысы мемлекеттің жоспары, себебі ресурс жоқ болды','Экспортқа бағытталған экономика мен еңбекқор халық'];let n=0;
+for(const r of Object.values(T.rooms||{})){r.students=r.students||{};r.answers=r.answers||{};for(let i=0;i<14;i++){r.students['u'+i]={name:'Оқушы '+(i+1),group:['naryn','tastobe','akbulak'][i%3],t:1};r.answers['u'+i]={t3:{text:'',sym:JSON.stringify({b:B[i%6],k:C[i%6],j:J[i%3]}),t:1}};n++}}
+localStorage.setItem(K,JSON.stringify(T));o.textContent='filled '+n;</script>
