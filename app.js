@@ -3,46 +3,59 @@ const $ = s => document.querySelector(s), stage = $('#stage'), text = $('#text')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = -1, step = 0, busy = false, started = 0, front = null, wish = null, MARKS = {}, stageSec = CHAPTERS.map(() => 0);
 
-/* ── files: each film piece is fetched once and kept as a blob, so nothing stalls mid-flight ── */
-const blobs = {}, got = {};
+/* ── files: every film piece is fetched once, kept as a blob for this lesson and in the browser's store for the next one ── */
+const AV1 = !!$('#va').canPlayType('video/mp4; codecs="av01.0.08M.10"'), DIR = AV1 ? 'video/a/' : 'video/h/', SIZE = (window.SIZES || {})[AV1 ? 'a' : 'h'] || {}, HAS = n => n in SIZE;
+const LAG = +(/slow=(\d+)/.exec(location.hash) || [])[1] || 0;   /* #slow=300 plays the page on a 300 KB/s line, for testing */
+const FIRST = ['loop0', 'go1', 'loop1'], blobs = {}, got = {}, url = n => `${DIR}${n}.mp4?${SIZE[n]}`;
+const store = (window.caches ? caches.open('serpilis') : Promise.reject()).catch(() => null);
+store.then(async c => { if (!c) return; const ok = new Set(Object.keys(SIZE).map(n => new URL(url(n), location).href)); for (const r of await c.keys()) if (!ok.has(r.url)) c.delete(r); }).catch(() => {});
 function load(name, high) {
   if (blobs[name]) return blobs[name];
   return blobs[name] = (async () => {
-    const r = await fetch(`video/${name}.mp4`, {priority: high ? 'high' : 'low'}); if (!r.ok) throw new Error(name);
-    const total = +r.headers.get('content-length') || SIZE[name] || 1, rd = r.body.getReader(), parts = []; let n = 0;
-    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; got[name] = Math.min(1, n / Math.max(total, SIZE[name] || 1)); progress(); }
-    got[name] = 1; progress(); return URL.createObjectURL(new Blob(parts, {type: 'video/mp4'}));
-  })().catch(e => { delete blobs[name]; throw e; });
+    const c = await store, u = url(name), done = b => { got[name] = 1; progress(); return URL.createObjectURL(b); };
+    try { const k = c && await c.match(u); if (k) return done(await k.blob()); } catch (e) {}
+    const r = await fetch(u, {priority: high ? 'high' : 'low'}); if (!r.ok) throw new Error(name);
+    const total = SIZE[name] || +r.headers.get('content-length') || 1, rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; if (LAG) await new Promise(r => setTimeout(r, value.length / LAG)); parts.push(value); n += value.length; got[name] = Math.min(.999, n / total); progress(); }
+    const b = new Blob(parts, {type: 'video/mp4'}); if (SIZE[name] && b.size !== SIZE[name]) throw new Error(name); try { c && c.put(u, new Response(b)).catch(() => {}); } catch (e) {}
+    return done(b);
+  })().catch(e => { delete blobs[name]; delete got[name]; throw e; });
 }
-const SIZE = window.SIZES || {}, FIRST = ['loop0', 'go1', 'loop1'];
+const part = l => { l = l.filter(HAS); const t = l.reduce((a, k) => a + SIZE[k], 0); return t ? l.reduce((a, k) => a + (got[k] || 0) * SIZE[k], 0) / t : 1; };
+const MAIN = [...FIRST, ...STOPS.slice(2).flatMap((s, i) => [`go${i + 2}`, `loop${i + 2}`]), 'gox1', 'gox2', 'gox3', 'gox4', 'gox5'].filter(HAS), LATER = ['backx1', 'backx2', 'backx3', 'backx4', 'backx5', ...STOPS.map((s, i) => 'back' + i)].filter(HAS);
+let need = null;
 function progress() {
-  const b = $('.go'); if (!b || started) return; const t = FIRST.reduce((a, k) => a + (SIZE[k] || 1), 0), p = FIRST.reduce((a, k) => a + (got[k] || 0) * (SIZE[k] || 1), 0) / t;
+  const all = Math.floor(part(MAIN) * 100); $('#whole').textContent = all < 100 ? `Бүкіл сабақ жүктелуде: ${all}%` : 'Бүкіл сабақ жүктелді, интернет енді керек емес';
+  if (need) { const q = part(need); $('#next').style.setProperty('--p', q); $('#wait span').textContent = `Келесі көрініс жүктелуде: ${Math.floor(q * 100)}%`; }
+  const b = $('.go'); if (!b || started) return; const p = part(FIRST), w = $('.whole'); if (w) w.textContent = $('#whole').textContent;
   b.style.setProperty('--p', p); if (p < 1) b.querySelector('span').textContent = `Жүктелуде ${Math.floor(p * 100)}%`; else { b.disabled = false; b.querySelector('span').textContent = 'Сабақты бастау'; }
 }
-async function prefetch() { for (const n of [...FIRST, ...STOPS.slice(2).flatMap((s, i) => [`go${i + 2}`, `loop${i + 2}`]), 'gox1', 'gox2', 'gox3', 'gox4', 'gox5']) { try { await load(n, n in {loop0: 1, go1: 1}); } catch (e) { unlock(); } } }
+async function prefetch() { for (const l of [MAIN, LATER]) for (let i = 0; i < l.length; i++) { /* what the class needs next always goes first */
+    const ahead = cur > 0 ? [`go${cur + 1}`, `loop${cur + 1}`].find(n => HAS(n) && !blobs[n]) : null; if (ahead) { await load(ahead).catch(() => {}); }
+    for (let t = 0; t < 3; t++) try { await load(l[i]); break; } catch (e) { if (t === 2 && FIRST.includes(l[i])) unlock(); await new Promise(r => setTimeout(r, 1500 * (t + 1))); } } }
 function unlock() { const b = $('.go'); if (b && b.disabled) { b.disabled = false; b.style.setProperty('--p', 1); b.querySelector('span').textContent = 'Сабақты бастау'; } }
 
 /* ── picture: two stacked players that hand over to each other ── */
 const va = $('#va'), vb = $('#vb'), poster = $('#poster');
 const other = () => front === va ? vb : va;
-function show(v) { v.style.zIndex = 2; const o = other() === v ? front : other(); if (o) o.style.zIndex = 1; v.classList.add('on'); const old = front; front = v; if (old && old !== v) setTimeout(() => { if (front !== old) { old.classList.remove('on'); old.pause(); } }, 380); }
+function show(v) { v.style.zIndex = 2; const o = other() === v ? front : other(); if (o) o.style.zIndex = 1; v.classList.add('on'); const old = front; front = v; v.style.visibility = ''; if (old && old !== v) setTimeout(() => { if (front !== old) { old.classList.remove('on'); old.pause(); } }, 380); }
 async function cue(v, name, loop) {
-  const url = await load(name, true); if (v.dataset.n !== name) { v.src = url; v.dataset.n = name; } v.loop = !!loop; v.pause(); try { v.currentTime = 0; } catch (e) {}
+  const src = await load(name, true); if (v.dataset.n !== name) { v.src = src; v.dataset.n = name; } v.loop = !!loop; v.pause(); try { v.currentTime = 0; } catch (e) {}
   await new Promise((ok, no) => { if (v.readyState >= 3) return ok(); const t = setTimeout(ok, 4000); v.oncanplay = () => { clearTimeout(t); ok(); }; v.onerror = () => { clearTimeout(t); no(new Error('video')); }; });
 }
-async function hold(n) {            /* idle picture of a stop */
-  poster.src = `img/s${n}.jpg`; if (reduced) { if (front) front.classList.remove('on'); front = null; return; }
-  try { const v = other(); await cue(v, 'loop' + n, true); await v.play(); show(v); } catch (e) { if (front) { front.classList.remove('on'); front = null; } }
+async function hold(n) {            /* resting picture of a stop: it keeps moving. If its film is missing the still stands in and the film follows */
+  poster.src = `img/s${Math.min(n, 18)}.jpg`; if (reduced) { if (front) front.classList.remove('on'); front = null; return; }
+  const v = other(), film = HAS('loop' + n) ? 'loop' + n : 'loop18';
+  try { await cue(v, film, true); await v.play(); show(v); }
+  catch (e) { if (front && !front.loop) { front.classList.remove('on'); front = null; } setTimeout(() => { if (cur === n && !busy && !(front && front.dataset.n === film)) hold(n); }, 2500); }
 }
 async function fly(name, n) {       /* one flight, then straight into the idle picture */
-  const slow = setTimeout(() => $('#wait').hidden = false, 500), v = other();
-  try { await cue(v, name); } finally { clearTimeout(slow); $('#wait').hidden = true; }
-  await v.play(); show(v); let said = false; const cs = name.startsWith('go') && STOPS[n].caps || [];
+  const v = other(); await cue(v, name); await v.play(); drift(0); show(v); let said = false; const cs = name.startsWith('go') && STOPS[n].caps || [];
   await new Promise(ok => {
     const nextV = setTimeout(() => cue(other(), 'loop' + n, true).catch(() => {}), 450);
     const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') { clearTimeout(nextV); return ok(); } requestAnimationFrame(tick); }; tick();
   });
-  cap(''); wish = null; await hold(n); if (!said) words(n);
+  cap(''); wish = null; await hold(n); drift(1); if (!said) words(n);
 }
 
 const capEl = $('#cap'); function cap(t) { t = t || ''; if (capEl.dataset.t === t) return; capEl.dataset.t = t; if (t) capEl.textContent = t; capEl.classList.toggle('in', !!t); }
@@ -66,7 +79,8 @@ function words(n, all) {
   const s = STOPS[n]; text.classList.remove('out'); text.style.setProperty('--tw', (s.w || 41) + '%'); text.innerHTML = s.html; step = 0;
   text.querySelectorAll('h1,h2').forEach(split); [...text.children].forEach((e, i) => { if (!/^H/.test(e.tagName)) { e.classList.add('r'); e.style.setProperty('--i', i); } });
   (s.steps || []).forEach(h => { const d = document.createElement('div'); d.className = 'step'; d.innerHTML = h; text.append(d); });
-  if (s.start) { const b = document.createElement('button'); b.className = 'go r'; b.style.setProperty('--i', 3); b.disabled = true; b.innerHTML = '<u></u><span>Жүктелуде</span>'; b.onclick = begin; text.append(b); progress(); }
+  text.classList.toggle('end', !!s.end); if (s.end) { const b = document.createElement('button'); b.className = 'again r'; b.style.setProperty('--i', 6); b.textContent = 'Сабақты басынан бастау'; b.onclick = again; text.append(b); }
+  if (s.start) { const b = document.createElement('button'); b.className = 'go r'; b.style.setProperty('--i', 3); b.disabled = true; b.innerHTML = '<u></u><span>Жүктелуде</span>'; b.onclick = begin; const w = document.createElement('p'); w.className = 's whole r'; w.style.setProperty('--i', 4); text.append(b, w); progress(); }
   text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (reveal()); pin(n); hud();
 }
 function hush() { text.classList.add('out'); stage.classList.remove('read'); marks.querySelectorAll('.mk').forEach(m => m.classList.remove('in')); }
@@ -85,25 +99,39 @@ function vote(d) {
 function pin(n) {
   marks.innerHTML = ''; (MARKS[n] || []).forEach((m, i) => { const e = document.createElement('div'); e.className = 'mk'; e.innerHTML = '<i></i><span></span>'; e.lastChild.textContent = m.t; e.style.setProperty('--h', m.h + 'px'); e.dataset.x = m.x; e.dataset.y = m.y; marks.append(e); setTimeout(() => e.classList.add('in'), 900 + i * 350); }); place();
 }
+function aim(n) { stage.style.setProperty('--fx', (innerWidth / innerHeight < 1 ? STOPS[n].fx : 50) + '%'); }
+addEventListener('resize', () => { if (cur >= 0) aim(cur); });
 function place() { const W = stage.clientWidth, H = stage.clientHeight, k = Math.max(W / 16, H / 9), w = k * 16, h = k * 9, fx = parseFloat(getComputedStyle(stage).getPropertyValue('--fx')) / 100 || .5; marks.querySelectorAll('.mk').forEach(e => { e.style.left = (W - w) * fx + e.dataset.x * w + 'px'; e.style.top = (H - h) / 2 + e.dataset.y * h + 'px'; }); }
 addEventListener('resize', place);
 
 /* ── moving through the lesson ── */
 async function go(n) {
-  if (n < 0 || n >= STOPS.length || n === cur) return; if (busy) { return; } busy = true; const from = cur; hush(); cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('lift', [10, 17, 18].includes(n)); hud();
-  stage.style.setProperty('--fx', (innerWidth / innerHeight < 1 ? STOPS[n].fx : 50) + '%');
+  if (n < 0 || n >= STOPS.length || n === cur || busy) return; busy = true; const from = cur, on = from >= 0 && n === from + 1 && HAS('go' + n), back = from >= 0 && n === from - 1 && HAS('back' + from);
+  if (!reduced && from >= 0) {      /* the class keeps looking at the living picture until the flight AND the picture after it are both here */
+    const l = [on ? `go${n}` : back && blobs['back' + from] ? `back${from}` : null, `loop${n}`].filter(x => x && HAS(x)), slow = setTimeout(() => { need = l; progress(); $('#wait').hidden = false; $('#next').classList.add('load'); }, 350);
+    for (let t = 0; t < 4; t++) try { await Promise.all(l.map(x => load(x, true))); break; } catch (e) { await new Promise(r => setTimeout(r, 900)); }
+    clearTimeout(slow); need = null; $('#wait').hidden = true; $('#next').classList.remove('load'); wish = null;
+  }
+  hush(); cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('thanks', !!STOPS[n].end); stage.classList.toggle('lift', [10, 17, 18].includes(n)); hud();
+  aim(n); if (STOPS[n].sc) stage.style.setProperty('--sc', STOPS[n].sc); else stage.style.removeProperty('--sc');
   try {
     if (reduced) { await hold(n); words(n); }
-    else if (from >= 0 && n === from + 1) await fly(`go${n}`, n);
-    else if (from >= 0 && n === from - 1 && await ready(`back${from}`)) await fly(`back${from}`, n);
+    else if (on) await fly(`go${n}`, n);
+    else if (back && got['back' + from] === 1) await fly(`back${from}`, n);
     else { await hold(n); words(n); }
-  } catch (e) { await hold(n); words(n); }
-  if (n > 1) load(`back${n}`).catch(() => {}); busy = false; hud();
+  } catch (e) { await hold(n); drift(1); words(n); }
+  if (n > 1 && HAS('back' + n) && part(MAIN) === 1) load(`back${n}`).catch(() => {}); busy = false; hud();
 }
-const ready = n => Promise.race([load(n, true).then(() => true, () => false), new Promise(r => setTimeout(r, 1500, false))]);
-function next() { if (busy) { wish = 'skip'; return; } if (reveal()) return; go(cur + 1); }
+function next() { if (STOPS[cur].end) return; if (busy) { wish = 'skip'; return; } if (reveal()) return; go(cur + 1); }
 function prev() { if (busy) return; const s = [...text.querySelectorAll('.step.in')]; if (s.length) { s.pop().classList.remove('in'); step--; hud(); return; } go(cur - 1); }
 function begin() { started = Date.now(); $('#clock').hidden = false; go(1); }
+function again() {                  /* the next class starts clean: clock, stage times, votes, removed cause */
+  if (busy) return; started = 0; stageSec.fill(0); out = 0; for (const k in votes) delete votes[k]; $('#clock').hidden = true; $('#ctime').textContent = '40:00'; $('#cstage').textContent = ''; go(0);
+}
+
+/* ── the held camera is never quite still: a slow push and drift, eased out before each flight ── */
+let dw = 1, da = 1, d0 = 0; const drift = x => { dw = x; };
+if (!reduced) { const mv = $('#view'), f = t => { const k = Math.min(.1, (t - (d0 || t)) / 1000); d0 = t; da += (dw - da) * Math.min(1, k * (dw ? .55 : 3.2)); const s = Math.sin, z = 1.018 + da * (.024 - .022 * Math.cos(t / 7600)), x = da * 9 * s(t / 6100), y = da * 5 * s(t / 4700 + 1); mv.style.transform = `translate3d(calc(var(--px,0px) + ${x.toFixed(2)}px),calc(var(--py,0px) + ${y.toFixed(2)}px),0) scale(${z.toFixed(5)})`; requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 /* ── bowl map, plan, clock ── */
 function pot(el, act) {
@@ -113,11 +141,11 @@ function hud() {
   const s = STOPS[cur]; if (!s) return; const c = CHAPTERS[s.ch], mended = new Set(STOPS.slice(0, cur + 1).flatMap(x => x.mend === 'all' ? BOWL.shards.map((_, i) => i) : x.mend || []));
   document.querySelectorAll('.sh').forEach(e => { const i = +e.dataset.i; e.classList.toggle('done', cur === 0 || mended.has(i)); e.classList.toggle('now', c.shard === i && !mended.has(i)); });
   document.querySelectorAll('.gold').forEach(e => e.classList.toggle('on', mended.has(+e.dataset.a) && mended.has(+e.dataset.b)));
-  $('#chapter').textContent = cur ? c.name : ''; const last = cur === STOPS.length - 1 && step >= text.querySelectorAll('.step').length; $('#next').disabled = last; $('#next span').textContent = last ? 'Сабақ аяқталды' : 'Алға'; $('#prev').disabled = cur <= 0;
+  $('#chapter').textContent = cur ? c.name : ''; const last = !!(STOPS[cur + 1] || {}).end && step >= text.querySelectorAll('.step').length; $('#next').hidden = !!s.end; $('#next span').textContent = last ? 'Сабақты аяқтау' : 'Алға'; if (s.end) $('#chapter').textContent = ''; $('#prev').disabled = cur <= 0;
   $('#chapters').innerHTML = ''; CHAPTERS.forEach((h, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = '<span></span><span></span>'; b.children[0].textContent = h.name; b.children[1].textContent = h.soon ? 'дайындалуда' : h.min + ' мин'; b.disabled = !!h.soon; if (i === s.ch) b.className = 'here'; b.onclick = () => { plan(false); if (!started) { started = Date.now(); $('#clock').hidden = false; } go(STOPS.findIndex(x => x.ch === i && (i || cur === 0 || !x.start))); }; li.append(b); $('#chapters').append(li); });
 }
 function plan(on) { $('#plan').hidden = !on; if (on) $('#pclose').focus(); }
-setInterval(() => { if (!started) return; const s = STOPS[cur], t = 2400 - Math.floor((Date.now() - started) / 1000), f = x => `${x < 0 ? '+' : ''}${Math.floor(Math.abs(x) / 60)}:${String(Math.abs(x) % 60).padStart(2, '0')}`; $('#ctime').textContent = f(t); if (s) { stageSec[s.ch]++; $('#cstage').textContent = 'кезең ' + f(CHAPTERS[s.ch].min * 60 - stageSec[s.ch]); } }, 1000);
+setInterval(() => { if (!started || (STOPS[cur] || {}).end) return; const s = STOPS[cur], t = 2400 - Math.floor((Date.now() - started) / 1000), f = x => `${x < 0 ? '+' : ''}${Math.floor(Math.abs(x) / 60)}:${String(Math.abs(x) % 60).padStart(2, '0')}`; $('#ctime').textContent = f(t); if (s) { stageSec[s.ch]++; $('#cstage').textContent = 'кезең ' + f(CHAPTERS[s.ch].min * 60 - stageSec[s.ch]); } }, 1000);
 
 $('#next').onclick = next; $('#prev').onclick = prev; $('#bowl').onclick = () => plan(true); $('#pclose').onclick = () => plan(false);
 $('#plan').onclick = e => { if (e.target.id === 'plan') plan(false); };
