@@ -29,17 +29,17 @@ Creative Commons Attribution (CC BY, https://creativecommons.org/licenses/by/3.0
 "Daintree Rainforrest Birds 1.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/38559/
 "Gentle Sea On Flat Beach.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/43760/
 "Daintree Rainforrest Birds 2.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/38560/
-"20101121.wind.howl.furious.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109371/
-"20070303.frogs.flac" by dobroide, http://www.freesound.org/people/dobroide/sounds/31836/
-"20101121.wind.howl.soft.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109374/
-"20080322.wind.strong.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51037/
-"20070218.el.lobo.hens.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/31251/
-"20080322.wind.medium.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51036/
 "20080322.wind.light.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51035/
+"20080322.wind.strong.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51037/
+"20101121.wind.howl.soft.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109374/
+"20070303.frogs.flac" by dobroide, http://www.freesound.org/people/dobroide/sounds/31836/
+"20070218.el.lobo.hens.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/31251/
+"20101121.wind.howl.furious.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109371/
+"20080322.wind.medium.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51036/
 "Birds of the Weerribben-1.aiff" by ducksingel, http://www.freesound.org/people/ducksingel/sounds/155577/
 "wedding cars.wav" by ERH, http://www.freesound.org/people/ERH/sounds/28808/
-"Fw-190 Flyby" by Fight2FlyPhoto, http://www.freesound.org/people/Fight2FlyPhoto/sounds/143562/
 "P-47 Flyby" by Fight2FlyPhoto, http://www.freesound.org/people/Fight2FlyPhoto/sounds/143560/
+"Fw-190 Flyby" by Fight2FlyPhoto, http://www.freesound.org/people/Fight2FlyPhoto/sounds/143562/
 "Wren and other birds.wav" by inchadney, http://www.freesound.org/people/inchadney/sounds/54918/
 "Moped Motor.wav" by JustinBW, http://www.freesound.org/people/JustinBW/sounds/78651/
 "Fire_Crackles(No Room).wav" by Krisboruff, http://www.freesound.org/people/Krisboruff/sounds/17742/
@@ -61,10 +61,10 @@ Public domain (CC0 1.0):
 "Evening_crickets.wav" by adneonlux, http://www.freesound.org/people/adneonlux/sounds/195707/
 "Breaking Glass #3.wav" by Agaxly, http://www.freesound.org/people/Agaxly/sounds/233605/
 "creaking-wood-screws.AIF" by alienistcog, http://www.freesound.org/people/alienistcog/sounds/123712/
-"glass-shattering_01.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203375/
 "glass-shattering_02.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203374/
-"Thunder.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156993/
+"glass-shattering_01.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203375/
 "Lightening.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
+"Thunder.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156993/
 "Cock-a-doodle-doo" by cocoricosound, http://www.freesound.org/people/cocoricosound/sounds/208021/
 "Fireworks July 3, 2012" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/160563/
 "Fireworks July 4, 2012" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/160614/

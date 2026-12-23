@@ -29,7 +29,7 @@ const PARTS = (() => {
     const w = el('div', 'three flags'); box.append(w);
     for (const g of Object.keys(GROUPS)) {
       const o = GROUPS[g], c = el('div', 'fl', puzzle(g)), m = el('div', 'me'); m.append(face(g), el('p', '', `<b></b><span></span>`)); m.querySelector('b').textContent = o.who; m.querySelector('span').textContent = o.years;
-      c.dataset.g = g; c.append(txt('p', 'gn', o.name), txt('p', 'hi', `«${o.hi}»`), m); w.append(c); acts.push({on: () => c.classList.add('in'), off: () => c.classList.remove('in')}); c.onclick = () => c.classList.toggle('in');
+      c.dataset.g = g; c.append(txt('p', 'gn', o.name), txt('p', 'hi', `«${o.hi}»`), m); w.append(c); acts.push({on: () => c.classList.add('in'), off: () => c.classList.remove('in'), snd: g}); c.onclick = () => { if (c.classList.toggle('in')) SOUND.ui(g); };
     }
   }
   function cities(box, acts) {
@@ -37,7 +37,7 @@ const PARTS = (() => {
     CITIES.forEach((o, n) => {
       const c = el('figure', 'city'), pic = (q, cls) => { const i = new Image(); i.className = cls; i.alt = `${o.name}, ${q[0]}`; i.referrerPolicy = 'no-referrer'; i.style.objectPosition = o.pos[cls === 'now' ? 1 : 0]; i.onerror = () => i.remove(); i.src = q[1]; return i; };
       const f = el('div', 'fr'); f.append(pic(o.then, 'then'), pic(o.now, 'now'), el('i')); const y = el('b', 'yr', `<span></span><span></span>`); y.children[0].textContent = o.then[0]; y.children[1].textContent = o.now[0]; f.append(y);
-      c.append(f, txt('figcaption', '', o.name), txt('small', '', `${o.then[2]} · ${o.now[2]}`)); w.append(c); const a = {on: () => c.classList.add('in'), off: () => c.classList.remove('in')}; acts.push(a); c.onclick = () => c.classList.toggle('in');
+      c.append(f, txt('figcaption', '', o.name), txt('small', '', `${o.then[2]} · ${o.now[2]}`)); w.append(c); const a = {on: () => c.classList.add('in'), off: () => c.classList.remove('in'), snd: 'city'}; acts.push(a); c.onclick = () => { if (c.classList.toggle('in')) SOUND.ui('city'); };
     });
   }
   const ahead = () => { [...Object.values(FACES).map(f => f.src), ...CITIES.flatMap(c => [c.then[1], c.now[1]])].forEach((s, k) => setTimeout(() => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = s; }, 700 * k)); };      /* one by one, long before they are needed */

@@ -94,7 +94,7 @@ function fit() {                    /* big letters for the back row; if a step h
   for (let i = 0; i < 6 && text.offsetHeight > room; i++) { k *= Math.max(.86, Math.sqrt(room / text.offsetHeight)); text.style.fontSize = k.toFixed(3) + 'em'; } text.classList.remove('meas');
 }
 function hush() { text.classList.add('out'); stage.classList.remove('read'); marks.querySelectorAll('.mk').forEach(m => m.classList.remove('in')); }
-let acts = []; function reveal() { if (step >= acts.length) { const t = PARTS.turn(); if (t) SOUND.ui('open', 5); return t; } acts[step++].on(); SOUND.ui('open', [0, 3, 5, 7, 10, 12][(step - 1) % 6]); hud(); return true; }
+let acts = []; function reveal() { if (step >= acts.length) { const t = PARTS.turn(); if (t) SOUND.ui('open', 5); return t; } const a = acts[step++]; a.on(); a.snd ? SOUND.ui(a.snd) : SOUND.ui('open', [0, 3, 5, 7, 10, 12][(step - 1) % 6]); hud(); return true; }
 function timer(b) {
   const full = +b.dataset.sec; let left = full, id = 0; const run = on => SOUND.timer(on); const f = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   b.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/><circle cx="18" cy="18" r="15.9"/></svg><span></span>'; const s = b.querySelector('span'), draw = () => { s.textContent = left ? `${b.dataset.say ? b.dataset.say + ' ' : ''}${f(left)}` : 'Уақыт бітті'; b.style.setProperty('--t', left / full * 100); b.classList.toggle('end', !left); }; draw();
