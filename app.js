@@ -83,7 +83,7 @@ function words(n, all) {
   text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (reveal()); fit(); pin(n); hud();
 }
 function fit() {                    /* big letters for the back row; if a step has more to say than the screen is high, its words shrink just enough */
-  text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const room = stage.clientHeight * (STOPS[cur] && STOPS[cur].start ? .86 : .74);
+  text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const room = stage.clientHeight * (STOPS[cur] && STOPS[cur].start ? .80 : .70);
   for (let i = 0; i < 6 && text.offsetHeight > room; i++) { k *= Math.max(.86, Math.sqrt(room / text.offsetHeight)); text.style.fontSize = k.toFixed(3) + 'em'; } text.classList.remove('meas');
 }
 addEventListener('resize', () => { if (cur >= 0) fit(); });

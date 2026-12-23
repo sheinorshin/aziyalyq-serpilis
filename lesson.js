@@ -13,7 +13,7 @@ const CHAPTERS = [
   {name: 'Қорытынды', min: 5, shard: null}
 ];
 const STOPS = [
-  {ch: 0, film: 0, fx: 66, html: `
+  {ch: 0, film: 0, w: 44, fx: 66, html: `
     <h1>«Азиялық серпіліс» неліктен мүмкін болды?</h1>
     <p>Жапония мен Оңтүстік Корея. Интерактивті тарих сабағы, 9-сынып, 40 минут.</p>`, start: true},
   {ch: 0, film: 1, fx: 62, html: `
