@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тарих сабағы, 9-сынып</title>
+<meta name="description" content="9-сыныпқа арналған 45 минуттық интерактивті тарих сабағы">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" href="img/bowl.jpg" type="image/jpeg">
+<link rel="preload" href="fonts/nsd-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nsd-cyrillic-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=3b8ffa68">
+</head>
+<body>
+<main id="stage" aria-label="Сабақ сахнасы">
+  <div id="view">
+    <img id="poster" src="img/s0.jpg" alt="">
+    <video id="va" muted playsinline preload="auto"></video>
+    <video id="vb" muted playsinline preload="auto"></video>
+  </div>
+  <div id="scrim"></div>
+  <div id="marks" aria-hidden="true"></div>
+  <section id="text" aria-live="polite"></section>
+  <p id="cap"></p>
+
+  <header id="top">
+    <button id="bowl" title="Сабақ жоспары" aria-label="Сабақ жоспары"></button>
+    <p id="chapter"></p>
+    <p id="clock" hidden><span id="cstage"></span><b id="ctime">45:00</b></p>
+    <div id="vol" hidden><input type="range" min="0" max="100" aria-label="Дыбыс деңгейі"><button><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="wv" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="no" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button></div>
+    <button id="full" title="Толық экран (F)" aria-label="Толық экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </header>
+  <nav id="ctl" aria-label="Сабақ бойынша жылжу">
+    <button id="prev"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Артқа</span></button>
+    <button id="next"><span>Алға</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
+  <div id="wait" hidden><i></i><span>Жүктелуде</span></div>
+
+  <aside id="plan" hidden>
+    <div class="sheet" role="dialog" aria-label="Сабақ жоспары">
+      <button id="pclose" aria-label="Жабу"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      <div id="bigbowl"></div>
+      <div class="cols">
+        <h2>Сабақ жоспары</h2>
+        <ol id="chapters"></ol>
+        <p id="whole"></p>
+        <div id="quality" role="group" aria-label="Бейне сапасы"><span>Бейне сапасы</span></div>
+        <div id="soundq" role="group" aria-label="Дыбыс" hidden><span>Дыбыс</span></div>
+        <button id="names">Оқушылардың жауаптары</button>
+        <h3>Оқу мақсаттары</h3>
+        <dl>
+          <dt>9.4.2.1</dt><dd>экономикалық жүйелердің тиімділігін интерпретациялау және негіздеу</dd>
+          <dt>9.4.1.5</dt><dd>Оңтүстік-Шығыс Азия мемлекеттерінің қарқынды экономикалық дамуына ықпал ететін негізгі факторларды талдау</dd>
+          <dt>9.3.1.4</dt><dd>тұлғаның тарихтағы рөлін анықтау</dd>
+        </dl>
+      </div>
+    </div>
+  </aside>
+  <aside id="tch" hidden><div class="sheet2" role="dialog" aria-label="Оқушылардың жауаптары"></div><button class="tx" aria-label="Жабу"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></aside>
+</main>
+<footer>
+  <p>sheinorshin@gmail.com</p><p>·</p><p>@givencursemail</p><p>·</p><p>@mailfortrashcontent</p>
+  <p class="c">Contact for permission to use, copyright, or any communication purposes</p>
+</footer>
+<script src="data.js?v=ade47285"></script>
+<script src="sizes.js?v=b4122550"></script>
+<script src="lesson.js?v=e8129214"></script>
+<script src="fire.js?v=a787ccbd"></script>
+<script src="qr.js?v=fbb6b69b"></script>
+<script src="room.js?v=a2f6a88c"></script>
+<script src="parts.js?v=7d6f347a"></script>
+<script src="audio.js?v=b34030d1"></script>
+<script src="t45/app2.js"></script>
+<pre id="log" style="position:fixed;left:0;bottom:0;z-index:99;font:11px monospace;background:#000c;color:#0f0;max-height:45vh;overflow:auto;margin:0;pointer-events:none"></pre><script>
+const LOG=[];let an=null,dat;const say=t=>{LOG.push(t);document.querySelector('#log').textContent=LOG.slice(-26).join('\n');};addEventListener('error',e=>say('ERROR '+e.message));addEventListener('unhandledrejection',e=>say('REJECT '+e.reason));
+let was='',top0=-99;setInterval(()=>{const s=SOUND.state();if(!s)return;if(!an){an=SOUND.ctx().createAnalyser();an.fftSize=8192;SOUND.tap(an);dat=new Float32Array(8192);}an.getFloatTimeDomainData(dat);let e=0,p=0;for(const x of dat){e+=x*x;p=Math.max(p,Math.abs(x));}const db=(10*Math.log10(e/8192+1e-12)).toFixed(0),pk=(20*Math.log10(p+1e-9)).toFixed(0);const v=[...document.querySelectorAll('video')].find(v=>!v.paused&&!v.loop);
+say(performance.now().toFixed(0)+' '+(v?'film '+v.currentTime.toFixed(2)+' off '+s.flight:'rest')+' rms '+db+' pk '+pk+' '+s.scene+' '+s.ctx+' '+(s.air||'-')+' '+(s.tune||'-')+' ['+s.bufs.length+']');},+(new URLSearchParams(location.search).get('ms')||500));
+</script></body>
+</html>

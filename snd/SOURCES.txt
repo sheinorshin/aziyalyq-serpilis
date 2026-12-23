@@ -1,0 +1,97 @@
+Sounds of the lesson "Азиялық серпіліс"
+
+All tracks in this folder (go*, am_*, mu_*, ui_*) were mixed and all music (mu_*) was written for this lesson.
+They are built only from the recordings below. The recordings were cut, cleaned, tuned, layered and mixed.
+
+1. Instruments, recorded note by note, public domain (CC0 1.0)
+Versilian Community Sample Library, https://github.com/sgossner/VCSL
+Anvil, Baroque Tenor Recorder, Bass Drum 1, Bell Tree, Brake Drum, Claves, Concert Harp, Dan Tranh, Frame Drum, Gong 1, Hand Bells, Nepalese, Mark Trees, Ratchet, Slapstick, Slit Drum, Suspended Cymbal 1, Timpani 1, Tom 1, Upright Piano, Knight, Vibraphone, Wine Glasses, Woodblock
+VSCO 2 Community Edition, Versilian Studios, https://github.com/sgossner/VSCO-2-CE
+Brass F Horn, Brass Tenor Trombone, Brass Tuba, Strings Cello Section, Strings Solo Contrabass, Strings Viola Section, Strings Violin Section
+
+2. Sounds shipped with Sonic Pi, public domain (CC0 1.0), https://github.com/sonic-pi-net/sonic-pi/tree/dev/etc/samples
+vinyl_rewind.flac
+
+3. Recordings of places, crowds, weather and machines, reached through the ESC-50 collection by Karol J. Piczak
+(https://github.com/karolpiczak/ESC-50). Only clips whose own licence allows any use were taken.
+
+Creative Commons Attribution (CC BY, https://creativecommons.org/licenses/by/3.0/), changed as said above:
+"sea_water_passing_through_pier_hole_01.flac" by aesqe, http://www.freesound.org/people/aesqe/sounds/39901/
+"crows.flac" by aesqe, http://www.freesound.org/people/aesqe/sounds/39835/
+"Wind In Bamboo.wav" by Benboncan, http://www.freesound.org/people/Benboncan/sounds/69760/
+"Wood Chair Creaking.wav" by bmcken, http://www.freesound.org/people/bmcken/sounds/118194/
+"0155 Traffic_street.wav" by bmoreno, http://www.freesound.org/people/bmoreno/sounds/155130/
+"Bobcat idling 080320.wav" by BoilingSand, http://www.freesound.org/people/BoilingSand/sounds/50661/
+"Jet Plane 6" by cliftonmcarlson, http://www.freesound.org/people/cliftonmcarlson/sounds/251962/
+"garbage_truck.wav" by Corsica_S, http://www.freesound.org/people/Corsica_S/sounds/18527/
+"WW2AirplaneFlyover.wav" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/43807/
+"Wood_Creak_ 01" by dheming, http://www.freesound.org/people/dheming/sounds/128659/
+"Daintree Rainforrest Birds 2.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/38560/
+"Daintree Rainforrest Birds 1.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/38559/
+"Gentle Sea On Flat Beach.wav" by digifishmusic, http://www.freesound.org/people/digifishmusic/sounds/43760/
+"20080322.wind.strong.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51037/
+"20080322.wind.medium.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51036/
+"20101121.wind.howl.furious.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109371/
+"20070303.frogs.flac" by dobroide, http://www.freesound.org/people/dobroide/sounds/31836/
+"20101121.wind.howl.soft.01.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/109374/
+"20080322.wind.light.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/51035/
+"20070218.el.lobo.hens.wav" by dobroide, http://www.freesound.org/people/dobroide/sounds/31251/
+"Birds of the Weerribben-1.aiff" by ducksingel, http://www.freesound.org/people/ducksingel/sounds/155577/
+"wedding cars.wav" by ERH, http://www.freesound.org/people/ERH/sounds/28808/
+"Fw-190 Flyby" by Fight2FlyPhoto, http://www.freesound.org/people/Fight2FlyPhoto/sounds/143562/
+"P-47 Flyby" by Fight2FlyPhoto, http://www.freesound.org/people/Fight2FlyPhoto/sounds/143560/
+"Wren and other birds.wav" by inchadney, http://www.freesound.org/people/inchadney/sounds/54918/
+"Moped Motor.wav" by JustinBW, http://www.freesound.org/people/JustinBW/sounds/78651/
+"Fire_Crackles(No Room).wav" by Krisboruff, http://www.freesound.org/people/Krisboruff/sounds/17742/
+"Wind, strong. through rocks 2.wav" by Leandros.Ntounis, http://www.freesound.org/people/Leandros.Ntounis/sounds/163608/
+"Wind, strong. through rocks 1.wav" by Leandros.Ntounis, http://www.freesound.org/people/Leandros.Ntounis/sounds/163609/
+"Triumph start and idle.wav" by lonemonk, http://www.freesound.org/people/lonemonk/sounds/107228/
+"fireworks_city-periphery_2013.wav" by matucha, http://www.freesound.org/people/matucha/sounds/172922/
+"fireworks_2009_distant.wav" by matucha, http://www.freesound.org/people/matucha/sounds/115546/
+"trains_on_bridge.wav" by reinsamba, http://www.freesound.org/people/reinsamba/sounds/54065/
+"Breaking_Glass_21.wav" by RSilveira_88, http://www.freesound.org/people/RSilveira_88/sounds/216280/
+"Close sea waves" by slag777, http://www.freesound.org/people/slag777/sounds/167063/
+"birds_late_morning.wav" by soundbytez, http://www.freesound.org/people/soundbytez/sounds/108761/
+"Wood Creak.wav" by TimPryor, http://www.freesound.org/people/TimPryor/sounds/188606/
+"Train departs from the station" by toam, http://www.freesound.org/people/toam/sounds/198600/
+"Glass Shards 1" by unfa, http://www.freesound.org/people/unfa/sounds/221529/
+"big crane idle " by Yuval, http://www.freesound.org/people/Yuval/sounds/209992/
+
+Public domain (CC0 1.0):
+"Evening_crickets.wav" by adneonlux, http://www.freesound.org/people/adneonlux/sounds/195707/
+"Breaking Glass #3.wav" by Agaxly, http://www.freesound.org/people/Agaxly/sounds/233605/
+"creaking-wood-screws.AIF" by alienistcog, http://www.freesound.org/people/alienistcog/sounds/123712/
+"glass-shattering_02.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203374/
+"glass-shattering_01.ogg" by C_Rogers, http://www.freesound.org/people/C_Rogers/sounds/203375/
+"Lightening.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156999/
+"Thunder.wav" by chrscrwfrd18, http://www.freesound.org/people/chrscrwfrd18/sounds/156993/
+"Cock-a-doodle-doo" by cocoricosound, http://www.freesound.org/people/cocoricosound/sounds/208021/
+"Fireworks July 4, 2012" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/160614/
+"Fireworks July 3, 2012" by daveincamas, http://www.freesound.org/people/daveincamas/sounds/160563/
+"binaural-birds-06-05-2013.flac" by dwareing, http://www.freesound.org/people/dwareing/sounds/187769/
+"Diesel-drive.wav" by fastson, http://www.freesound.org/people/fastson/sounds/243783/
+"Diesel-drive2.wav" by fastson, http://www.freesound.org/people/fastson/sounds/243773/
+"Brussels Train Station" by felix.blume, http://www.freesound.org/people/felix.blume/sounds/159445/
+"Washing Machine. close recording." by felix.blume, http://www.freesound.org/people/felix.blume/sounds/188726/
+"Dock,Wood,Creak,Water,Laping.wav" by Filipe Chagas, http://www.freesound.org/people/Filipe%20Chagas/sounds/91912/
+"009.wav" by gevaroy, http://www.freesound.org/people/gevaroy/sounds/173607/
+"horn.wav" by guitarguy1985, http://www.freesound.org/people/guitarguy1985/sounds/54086/
+"water dripping 1" by hybu, http://www.freesound.org/people/hybu/sounds/139748/
+"Diesel Truck Idling Front.wav" by ibirdfilm, http://www.freesound.org/people/ibirdfilm/sounds/128160/
+"Walking on pavement.wav" by JohnsonBrandEditing, http://www.freesound.org/people/JohnsonBrandEditing/sounds/244310/
+"starlings2.wav" by keweldog, http://www.freesound.org/people/keweldog/sounds/223125/
+"general birdsong.wav" by keweldog, http://www.freesound.org/people/keweldog/sounds/223127/
+"roaring wind.aiff" by klangfabrik, http://www.freesound.org/people/klangfabrik/sounds/117773/
+"Crickets and Other Insects" by kslagerman, http://www.freesound.org/people/kslagerman/sounds/155766/
+"Washing Machine Working" by LanDub, http://www.freesound.org/people/LanDub/sounds/181977/
+"Filling Teapot" by LanDub, http://www.freesound.org/people/LanDub/sounds/182839/
+"Creaking pier" by morosopher, http://www.freesound.org/people/morosopher/sounds/191497/
+"Chickens & Hens" by musicradiocreative, http://www.freesound.org/people/musicradiocreative/sounds/197103/
+"Breaking Glass " by ngruber, http://www.freesound.org/people/ngruber/sounds/204777/
+"Wood saw.wav" by Ohrwurm, http://www.freesound.org/people/Ohrwurm/sounds/96606/
+"Crows_02.wav" by Q.K., http://www.freesound.org/people/Q.K./sounds/56234/
+"Footsteps in Factory Hall on Wood and Concrete.wav" by RutgerMuller, http://www.freesound.org/people/RutgerMuller/sounds/155858/
+"Fotsteg p\xe5 grus.wav" by Ryding, http://www.freesound.org/people/Ryding/sounds/94344/
+"footsteps - gravel pavement.wav" by soundmary, http://www.freesound.org/people/soundmary/sounds/117627/
+"Crickets" by thedogryan420, http://www.freesound.org/people/thedogryan420/sounds/146033/
+"saw_lumber.wav" by vibe_crc, http://www.freesound.org/people/vibe_crc/sounds/59321/
