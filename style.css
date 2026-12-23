@@ -315,3 +315,10 @@ footer .c{margin-top:12px}
 @media (max-aspect-ratio:1/1),(max-width:760px){#text.wide{left:20px;right:20px;top:84px;bottom:84px;transform:none;overflow:auto}.three,.join,.cards,.k-j,.cards.cols{grid-template-columns:1fr;display:grid}.rh{flex-wrap:wrap;gap:.6em}.lvl{gap:1em;flex-wrap:wrap}.score{font-size:.8em}.zs{width:calc(100vw - 40px);padding:1.1em}.zs p{font-size:1.5em}.tr{grid-template-columns:1fr}.tr p{grid-row:auto}}
 @media (max-height:520px) and (min-aspect-ratio:1/1){html{font-size:12px}#text{width:46%}}
 @media (prefers-reduced-motion:reduce){#view .drift{animation:none}*{animation-duration:.01s!important;animation-delay:0s!important}#view{transform:none!important}}
+
+/* the teacher's password */
+a.mini{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}a.mini.gold{color:#1a1206}
+.one h3{font-family:NSD,Georgia,serif;font-stretch:80%;font-weight:560;font-size:1.8em;margin:1.3em 0 .1em}.one .bar{margin:0 0 .4em}
+.pass{display:flex;flex-wrap:wrap;gap:.7em;align-items:center;max-width:34em}.pass p{flex:1 1 100%;margin:.4em 0 .3em!important}.pass p.s{min-height:1.4em;margin:.1em 0!important;color:#ffb4a6}
+.pass input{flex:1 1 12em;min-width:0;min-height:2.9em;padding:.5em 1em;font:inherit;font-size:1.06em;color:#1b1710;background:#f4eee0;border:2px solid transparent;border-radius:.6em;outline:none}.pass input:focus{border-color:var(--gold)}
+.qrb .pass{width:min(24em,28vw);text-align:left}.qrb>.mini{margin-top:.7em}.qrb .off{max-width:15em}
