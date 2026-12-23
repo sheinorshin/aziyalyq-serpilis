@@ -141,10 +141,11 @@ function quality(n, by) {
 }
 function marksQ() { document.querySelectorAll('#quality button').forEach((b, i) => { b.setAttribute('aria-pressed', i === level); }); const l = $('.light'); if (l) l.textContent = level ? 'Жеңіл нұсқа қосулы' : 'Баяу компьютерге: жеңіл нұсқа'; }
 NAMES.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => quality(i, true); $('#quality').append(b); });
-let seen = null, bad = 0; setInterval(() => {
-  const v = front, now = performance.now(); if (!v || v.paused || document.hidden || still() || !v.getVideoPlaybackQuality) { seen = null; return; }
+let seen = null, bad = 0, rest = 0; setInterval(() => {      /* counts only what the eye would call a slide show, for a quarter of a minute, and never while it is still settling after a change */
+  const v = front, now = performance.now(); if (!v || v.paused || v.ended || busy || now < rest || document.hidden || still() || !v.getVideoPlaybackQuality) { seen = null; return; }
   const q = v.getVideoPlaybackQuality(), s = {v, id: v.dataset.n, now, all: q.totalVideoFrames, lost: q.droppedVideoFrames}, p = seen; seen = s; if (!p || p.v !== v || p.id !== s.id) return;
-  const sec = (now - p.now) / 1000, all = s.all - p.all, lost = s.lost - p.lost, late = sec > 4.5 && sec < 30; bad = late || (all - lost) / sec < 15 ? bad + 1 : Math.max(0, bad - .5); if (bad >= 4) { bad = 0; seen = null; quality(level + 1); }
+  const sec = (now - p.now) / 1000, seenFps = (s.all - p.all - s.lost + p.lost) / sec, slow = seenFps < 12 || (sec > 5 && sec < 30); bad = slow ? bad + 1 : Math.max(0, bad - 1); if (slow && performance.mark) performance.mark(`slow: ${seenFps.toFixed(1)} fps over ${sec.toFixed(1)} s at step ${cur}, level ${level}, count ${bad}`);
+  if (bad >= 5) { bad = 0; seen = null; rest = now + 25000; quality(level + 1); }
 }, 2500);
 document.addEventListener('visibilitychange', () => { if (!front) return; seen = null; if (document.hidden) front.pause(); else front.play().catch(() => {}); });
 
