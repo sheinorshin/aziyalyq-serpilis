@@ -45,9 +45,13 @@ async function cue(v, name, loop) {
   const id = url(name); if (v.dataset.n !== id) { const src = await film(name); free(v); v.src = v.film = src; v.dataset.n = id; } v.loop = !!loop; v.pause(); try { if (v.currentTime) v.currentTime = 0; } catch (e) {}
   await new Promise((ok, no) => { if (v.readyState >= 3) return ok(); const t = setTimeout(ok, 4000); v.oncanplay = () => { clearTimeout(t); ok(); }; v.onerror = () => { clearTimeout(t); no(new Error('video')); }; });
 }
+async function change(p) {           /* two still pictures: the new one comes up softly over the old one */
+  const g = poster.cloneNode(); g.removeAttribute('id'); g.className = 'ghost'; g.src = p; await g.decode().catch(() => {}); poster.after(g);
+  await g.animate([{opacity: 0}, {opacity: 1}], {duration: 900, easing: 'ease'}).finished.catch(() => {}); poster.src = p; await poster.decode().catch(() => {}); g.remove();
+}
 async function hold(n) {            /* resting picture of a stop: it keeps moving. If its film is missing the still stands in and the film follows */
   const f = filmOf(n), p = `img/s${f}.jpg`; if (still()) { const i = new Image(); i.src = p; await i.decode().catch(() => {}); poster.src = p; [va, vb].forEach(v => { v.classList.remove('on'); free(v); }); front = null; return; }
-  poster.src = p; const v = other(), name = 'loop' + f, my = round; if (!HAS(name)) { if (front) { front.classList.remove('on'); [va, vb].forEach(free); front = null; } return; }
+  const v = other(), name = 'loop' + f, my = round; if (HAS(name) || front || !poster.animate || poster.getAttribute('src') === p) poster.src = p; else await change(p); poster.classList.toggle('drift', !HAS(name)); if (!HAS(name)) { if (front) { front.classList.remove('on'); [va, vb].forEach(free); front = null; } return; }
   try { await cue(v, name, true); await v.play(); show(v); }
   catch (e) { if (front && !front.loop) { front.classList.remove('on'); free(front); front = null; } setTimeout(() => { if (cur === n && !busy && my === round && !(front && front.dataset.n === url(name))) hold(n); }, 2500); }
 }

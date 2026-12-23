@@ -20,6 +20,8 @@ svg.flag,svg.puz{stroke:none}
 #view,#view>*{position:absolute;inset:0;width:100%;height:100%}
 #view{isolation:isolate;z-index:0}      /* the players stack inside here and never above the words */
 #view>*{object-fit:cover;object-position:var(--fx,50%) 50%}
+#view .drift{animation:drift 26s ease-in-out infinite alternate}      /* a stop whose film is still being made: the picture breathes slowly */
+@keyframes drift{from{transform:scale(1.001)}to{transform:scale(1.045) translate(-.6%,-.5%)}}
 #view video{opacity:0;transition:opacity .32s linear}
 #view video.on{opacity:1}
 #scrim{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s;background:linear-gradient(90deg,rgba(var(--sc,6,8,13),.84) 0,rgba(var(--sc,6,8,13),.72) 26%,rgba(var(--sc,6,8,13),.36) 46%,transparent 62%),linear-gradient(0deg,rgba(6,8,13,.55),transparent 22%)}
@@ -279,7 +281,7 @@ h2+.laws{margin-top:1.4em}
 #wait i{width:1.1em;height:1.1em;border-radius:50%;border:2px solid rgba(233,180,76,.3);border-top-color:var(--gold);animation:spin 1s linear infinite}
 @keyframes spin{to{rotate:1turn}}
 
-#plan{position:absolute;inset:0;background:rgba(6,8,13,.88);z-index:5;overflow:auto;animation:fade .3s}
+#plan{position:absolute;inset:0;background:rgba(6,8,13,.955);z-index:5;overflow:auto;animation:fade .3s}
 .sheet{font-size:.9em;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:5vw;align-items:center;padding:5vh 6vw}
 #bigbowl{max-width:62vh;width:100%;justify-self:center}
 #pclose{position:absolute;right:var(--ex);top:var(--ey);width:3.2em;height:3.2em;padding:.7em}
@@ -311,4 +313,4 @@ footer .c{margin-top:12px}
 }
 @media (max-aspect-ratio:1/1),(max-width:760px){#text.wide{left:20px;right:20px;top:84px;bottom:84px;transform:none;overflow:auto}.three,.join,.cards,.k-j,.cards.cols{grid-template-columns:1fr;display:grid}.rh{flex-wrap:wrap;gap:.6em}.lvl{gap:1em;flex-wrap:wrap}.score{font-size:.8em}.zs{width:calc(100vw - 40px);padding:1.1em}.zs p{font-size:1.5em}.tr{grid-template-columns:1fr}.tr p{grid-row:auto}}
 @media (max-height:520px) and (min-aspect-ratio:1/1){html{font-size:12px}#text{width:46%}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}#view{transform:none!important}}
+@media (prefers-reduced-motion:reduce){#view .drift{animation:none}*{animation-duration:.01s!important;animation-delay:0s!important}#view{transform:none!important}}
