@@ -296,7 +296,7 @@ h2+.laws{margin-top:1.4em}
 .sheet h2{font-size:2.6em;margin-bottom:.35em}
 .sheet h3{font-size:1em;font-weight:600;margin:1.2em 0 .5em;color:var(--gold)}
 #chapters{list-style:none;padding:0}
-#chapters button{display:grid;grid-template-columns:1fr auto;gap:1em;width:100%;text-align:left;padding:.44em .2em;font-size:1.18em;border-bottom:1px solid rgba(246,241,231,.14)}
+#chapters button{display:grid;grid-template-columns:1fr auto;gap:1em;width:100%;text-align:left;padding:.34em .2em;font-size:1.18em;border-bottom:1px solid rgba(246,241,231,.14)}
 #chapters button:not([disabled]):hover{color:var(--gold)}
 #chapters button[disabled]{color:#8d897f;cursor:default}
 #chapters .here{color:var(--gold);font-weight:600}

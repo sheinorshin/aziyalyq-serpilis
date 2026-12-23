@@ -40,7 +40,7 @@ const SOUND = (() => {
   }
   function arrive(f, stop, next) {           /* a step is on the screen */
     kind = !stop ? 'look' : stop.say ? 'say' : stop.roles || stop.room || stop.board || stop.score || stop.cut ? 'work' : 'look'; calm = 0; clearTimeout(arrive.t); arrive.t = setTimeout(() => { calm = 1; if (ctx) mood(6); }, 11000);
-    ahead = next === undefined || !LIST['go' + next] ? [] : ['go' + next]; if (!ctx) return; mood(2.6); place(f); if (mode !== 'off') ahead.forEach(k => buf(k)); drop();
+    ahead = [next === undefined ? '' : 'go' + next, ...(stop && stop.cut ? ['gox1', 'gox2', 'gox3', 'gox4', 'gox5'] : [])].filter(k => LIST[k]); if (!ctx) return; mood(2.6); place(f); if (mode !== 'off') ahead.forEach(k => buf(k)); drop();
   }
 
   /* flights */
