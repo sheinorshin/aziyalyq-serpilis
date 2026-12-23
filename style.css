@@ -86,12 +86,11 @@ h2+.laws{margin-top:1.4em}
 .duo>div+div{border-color:#7fb3a0}
 #text .duo b{font-family:NSD,Georgia,serif;font-stretch:80%;font-size:1.75em;line-height:1.1;color:var(--ink)}
 .duo span{font-size:1.18em;line-height:1.38}
-.reign{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:.45em;max-width:38em}
-.reign>div{margin-left:calc(var(--a)/31*100%);display:grid;gap:0;padding-top:.35em;border-top:.3em solid var(--gold);width:calc(var(--b)/31*100%);white-space:nowrap}
+.reign{display:grid;grid-template-columns:18fr 11fr 9fr;gap:.35em;max-width:38em;margin-top:1.2em}
+.reign>div{display:grid;gap:.1em;align-content:start;padding-top:.45em;border-top:.32em solid var(--gold);white-space:nowrap}
 .reign>div+div{border-color:#cfc7b6}
-.reign span{font-size:1.08em;color:var(--dim)}
-.reign>div:nth-child(n+2){justify-items:end;text-align:right}
-.reign>div:nth-child(n+2)>*{direction:ltr}
+#text .reign b{font-size:1.24em}
+.reign span{font-size:1.08em;color:#e4decf}
 .cut{display:flex;flex-wrap:wrap;gap:.6em;margin-top:1.4em;max-width:37em}
 .cut button{display:inline-flex;align-items:center;gap:.55em;min-height:2.8em;padding:.55em 1.1em .55em .8em;border-radius:99px;font-size:1.14em;background:rgba(6,8,13,.55);border:1px solid rgba(233,180,76,.6);text-align:left}
 .cut button:hover{background:rgba(60,44,14,.75)}
