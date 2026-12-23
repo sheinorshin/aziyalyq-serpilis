@@ -10,7 +10,7 @@ const mid = (...n) => { const m = el('div', 'mid'); m.append(...n); return m; };
 const tick = () => { const o = el('div', 'ok'); o.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg>'; return o; };
 
 function askCode(err) {
-  const i = el('input'); i.maxLength = 6; i.autocapitalize = 'characters'; i.autocomplete = 'off'; i.spellcheck = false; const l = el('label', '', 'Тақтадағы код'); l.append(i); const b = el('button', 'go', 'Кіру'); b.onclick = () => { code = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length === 6) { history.replaceState(null, '', '#' + code); boot(); } else i.focus(); };
+  const i = el('input'); i.maxLength = 6; i.autocapitalize = 'characters'; i.autocomplete = 'off'; i.spellcheck = false; const l = el('label', '', 'Тақтадағы код'); l.append(i); const b = el('button', 'go', 'Кіру'); b.onclick = () => { code = i.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length === 6) { history.replaceState(null, '', '#' + code); boot(); } else i.focus(); }; i.onkeydown = e => { if (e.key === 'Enter') b.click(); };
   page(el('h1', '', 'Сабаққа кіру'), el('p', 'dim', err || 'Тақтадағы QR-кодты камерамен ашсаң, код өзі қойылады.'), l, b);
 }
 function join() {

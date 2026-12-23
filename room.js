@@ -2,7 +2,8 @@
    Дерекқордың дайын «rooms» ережесі пайдаланылады: бөлмені тек иесі оқиды, оқушы тек өз жауабын жазады. */
 const ROOM = (() => {
   const G = {jp: 'naryn', kr: 'tastobe', sg: 'akbulak'}, back = Object.fromEntries(Object.entries(G).map(([a, b]) => [b, a]));      /* the ready-made rules know three group ids */
-  const get = (k, d) => { try { return JSON.parse(localStorage.getItem('serpilis:' + k)) ?? d; } catch (e) { return d; } }, set = (k, v) => { try { localStorage.setItem('serpilis:' + k, JSON.stringify(v)); } catch (e) {} };
+  const PRE = 'serpilis:' + (PF.DEMO ? 'demo-' : 'live-');      /* rehearsal rooms never mix with real ones */
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(PRE + k)) ?? d; } catch (e) { return d; } }, set = (k, v) => { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) {} };
   const db = PF.make('host'), R = {state: 'off', code: '', list: [], onchange: null, cur: '-', G, back}; let ear = null, tries = 0;
   const say = () => R.onchange && R.onchange();
   const parse = v => { try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };

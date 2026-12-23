@@ -2,6 +2,7 @@
 const $ = s => document.querySelector(s), stage = $('#stage'), text = $('#text'), marks = $('#marks');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = -1, step = 0, busy = false, started = 0, front = null, wish = null, MARKS = {}, stageSec = CHAPTERS.map(() => 0);
+const FILMS = [...new Set(STOPS.map(s => String(s.film)))], filmOf = n => String(STOPS[n].film), TOTAL = CHAPTERS.reduce((a, c) => a + c.min, 0) * 60;      /* several stops can rest on the same picture: then only the words change */
 
 /* ── files: every film piece is fetched once and kept on the disk by the browser. In memory there is only the film that plays and the one that comes next ── */
 const SETS = ['h', 'l'], ALL = window.SIZES || {}, keep = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
@@ -21,7 +22,7 @@ function load(name, high) {           /* resolves when the whole piece lies on t
 }
 async function film(name) { await load(name, true); const u = url(name); if (mem[u]) return URL.createObjectURL(mem[u]); const r = await (await store).match(u); if (!r) { delete jobs[u]; delete got[u]; throw new Error(name); } return URL.createObjectURL(await r.blob()); }
 const part = l => { l = l.filter(HAS); const z = sizes(), t = l.reduce((a, k) => a + z[k], 0); return t ? l.reduce((a, k) => a + (got[url(k)] || 0) * z[k], 0) / t : 1; };
-const MAIN = [...FIRST, ...STOPS.slice(2).flatMap((s, i) => [`go${i + 2}`, `loop${i + 2}`]), 'gox1', 'gox2', 'gox3', 'gox4', 'gox5'], LATER = ['backx1', 'backx2', 'backx3', 'backx4', 'backx5', ...STOPS.map((s, i) => 'back' + i)];
+const MAIN = [...FIRST, ...FILMS.slice(2).flatMap(f => [`go${f}`, `loop${f}`]), 'gox1', 'gox2', 'gox3', 'gox4', 'gox5'], LATER = ['backx1', 'backx2', 'backx3', 'backx4', 'backx5', ...FILMS.map(f => 'back' + f)];
 let need = null;
 let due = 0; function progress() { if (!due) due = setTimeout(() => { due = 0; tell(); }, 200); }      /* five times a second is enough */
 function tell() {
@@ -30,8 +31,8 @@ function tell() {
   const b = $('.go'); if (!b || started) return; const p = still() ? 1 : part(FIRST), w = $('.whole'); if (w) w.textContent = $('#whole').textContent;
   b.style.setProperty('--p', p); if (p < 1) b.querySelector('span').textContent = `Жүктелуде ${Math.floor(p * 100)}%`; else { b.disabled = false; b.querySelector('span').textContent = 'Сабақты бастау'; }
 }
-const PICS = []; async function prefetch() { const my = ++round; if (still()) STOPS.forEach((s, i) => { (PICS[i] = PICS[i] || new Image()).src = `img/s${i}.jpg`; }); for (const l of [MAIN, LATER]) for (const n of l) { if (my !== round || !HAS(n)) continue; if (n === 'loop19') STOPS.forEach((s, i) => { (PICS[i] = PICS[i] || new Image()).src = `img/s${i}.jpg`; }); /* what the class needs next always goes first */
-    const ahead = cur > 0 ? [`go${cur + 1}`, `loop${cur + 1}`].find(n => HAS(n) && !jobs[url(n)]) : null; if (ahead) { await load(ahead).catch(() => {}); }
+const PICS = {}, pics = () => FILMS.forEach(f => { (PICS[f] = PICS[f] || new Image()).src = `img/s${f}.jpg`; }); async function prefetch() { const my = ++round; if (still()) pics(); for (const l of [MAIN, LATER]) for (const n of l) { if (my !== round || !HAS(n)) continue; if (n === 'loop19') pics(); /* what the class needs next always goes first */
+    const nf = cur > 0 && FILMS[FILMS.indexOf(filmOf(cur)) + 1], ahead = nf ? [`go${nf}`, `loop${nf}`].find(n => HAS(n) && !jobs[url(n)]) : null; if (ahead) { await load(ahead).catch(() => {}); }
     for (let t = 0; t < 3 && my === round; t++) try { await load(n); break; } catch (e) { if (t === 2 && FIRST.includes(n)) unlock(); await new Promise(r => setTimeout(r, 1500 * (t + 1))); } } }
 function unlock() { const b = $('.go'); if (b && b.disabled) { b.disabled = false; b.style.setProperty('--p', 1); b.querySelector('span').textContent = 'Сабақты бастау'; } }
 
@@ -44,16 +45,20 @@ async function cue(v, name, loop) {
   const id = url(name); if (v.dataset.n !== id) { const src = await film(name); free(v); v.src = v.film = src; v.dataset.n = id; } v.loop = !!loop; v.pause(); try { if (v.currentTime) v.currentTime = 0; } catch (e) {}
   await new Promise((ok, no) => { if (v.readyState >= 3) return ok(); const t = setTimeout(ok, 4000); v.oncanplay = () => { clearTimeout(t); ok(); }; v.onerror = () => { clearTimeout(t); no(new Error('video')); }; });
 }
+async function change(p) {           /* two still pictures: the new one comes up softly over the old one */
+  const g = poster.cloneNode(); g.removeAttribute('id'); g.className = 'ghost'; g.src = p; await g.decode().catch(() => {}); poster.after(g);
+  await g.animate([{opacity: 0}, {opacity: 1}], {duration: 900, easing: 'ease'}).finished.catch(() => {}); poster.src = p; await poster.decode().catch(() => {}); g.remove();
+}
 async function hold(n) {            /* resting picture of a stop: it keeps moving. If its film is missing the still stands in and the film follows */
-  const p = `img/s${n}.jpg`; if (still()) { const i = new Image(); i.src = p; await i.decode().catch(() => {}); poster.src = p; [va, vb].forEach(v => { v.classList.remove('on'); free(v); }); front = null; return; }
-  poster.src = p; const v = other(), name = HAS('loop' + n) ? 'loop' + n : 'loop18', my = round;
+  const f = filmOf(n), p = `img/s${f}.jpg`; if (still()) { const i = new Image(); i.src = p; await i.decode().catch(() => {}); poster.src = p; [va, vb].forEach(v => { v.classList.remove('on'); free(v); }); front = null; return; }
+  const v = other(), name = 'loop' + f, my = round; if (HAS(name) || front || !poster.animate || poster.getAttribute('src') === p) poster.src = p; else await change(p); poster.classList.toggle('drift', !HAS(name)); if (!HAS(name)) { if (front) { front.classList.remove('on'); [va, vb].forEach(free); front = null; } return; }
   try { await cue(v, name, true); await v.play(); show(v); }
   catch (e) { if (front && !front.loop) { front.classList.remove('on'); free(front); front = null; } setTimeout(() => { if (cur === n && !busy && my === round && !(front && front.dataset.n === url(name))) hold(n); }, 2500); }
 }
 async function fly(name, n) {       /* one flight, then straight into the idle picture */
-  const v = other(); await cue(v, name); await v.play(); show(v); let said = false, ready = false; const cs = name.startsWith('go') && STOPS[n].caps || [];
+  const v = other(); await cue(v, name); await v.play(); show(v); let said = false, ready = false; const cs = name.startsWith('go') && CAPS[filmOf(n)] || [];
   await new Promise(ok => {
-    const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; if (!ready && left < 2 && v.currentTime > .45) { ready = true; cue(other(), 'loop' + n, true).catch(() => {}); } cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') return ok(); requestAnimationFrame(tick); }; tick();
+    const tick = () => { if (front !== v) return ok(); const left = v.duration - v.currentTime; if (!ready && left < 2 && v.currentTime > .45) { ready = true; cue(other(), 'loop' + filmOf(n), true).catch(() => {}); } cap(left < 1 ? '' : (cs.filter(c => c[0] <= v.currentTime).pop() || [])[1]); if (!said && left < .9) { said = true; words(n); } if (v.ended || left < .03 || wish === 'skip') return ok(); requestAnimationFrame(tick); }; tick();
   });
   cap(''); wish = null; await hold(n); if (!said) words(n);
 }
@@ -69,29 +74,30 @@ async function cut(i, box) {
 }
 async function once(name) { if (still()) return; const v = other(); await cue(v, name); await v.play(); show(v); await new Promise(ok => { const t = () => v.ended || v.duration - v.currentTime < .03 || front !== v ? ok() : requestAnimationFrame(t); t(); }); }
 function cutBox(d) {
-  const o = d.dataset.cut.split(';').map(x => x.split('|')); d.dataset.say = o.map(x => x[1]).join('|'); out = 0;
-  o.forEach((x, i) => { const b = document.createElement('button'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg><span></span>'; b.lastChild.textContent = x[0]; b.onclick = () => cut(i + 1, d); d.append(b); }); d.append(document.createElement('p'));
+  const o = FACTORS.map(f => [f.name, f.say]); d.dataset.say = o.map(x => x[1]).join('|'); out = 0;
+  o.forEach((x, i) => { const b = document.createElement('button'); if (i === PARTS.top()) { b.className = 'pick'; b.title = 'Сынып таңдауы'; } b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/><path class="v" d="M12 6v12"/></svg><span></span>'; b.lastChild.textContent = x[0]; b.onclick = () => cut(i + 1, d); d.append(b); }); d.append(document.createElement('p'));
 }
 
 /* ── words ── */
 function split(h) { let i = 0; const walk = n => { [...n.childNodes].forEach(c => { if (c.nodeType === 3) { const f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(w => { if (!w.trim()) return f.append(w); const s = document.createElement('span'), k = document.createElement('i'); s.className = 'w'; k.textContent = w; k.style.setProperty('--i', i++); s.append(k); f.append(s); }); c.replaceWith(f); } else walk(c); }); }; walk(h); }
 function words(n, all) {
-  const s = STOPS[n]; text.classList.remove('out'); text.style.setProperty('--tw', (s.w || 41) + '%'); text.innerHTML = s.html; step = 0;
+  const s = STOPS[n]; text.classList.remove('out'); text.style.setProperty('--tw', (s.w || 41) + '%'); text.innerHTML = s.html || ''; text.scrollTop = 0; step = 0; acts = []; ROOM.onchange = null; text.classList.toggle('wide', !!s.wide); stage.classList.toggle('wide', !!s.wide);
+  if (s.flags) PARTS.flags(text, acts); if (s.cities) PARTS.cities(text, acts); if (s.roles) PARTS.roles(text, s.roles); if (s.say) PARTS.say(text, ...s.say); if (s.score) PARTS.score(text); if (s.room) PARTS.room(text, s.room); if (s.board) PARTS.board(text, s.board); if (s.cut) { const d = document.createElement('div'); d.className = 'cut'; text.append(d); } if (!s.board && started) PARTS.phase(s);
   text.querySelectorAll('h1,h2').forEach(split); [...text.children].forEach((e, i) => { if (!/^H/.test(e.tagName)) { e.classList.add('r'); e.style.setProperty('--i', i); } });
-  (s.steps || []).forEach(h => { const d = document.createElement('div'); d.className = 'step'; d.innerHTML = h; text.append(d); });
+  [...(s.steps || []), ...(s.last ? [s.last] : [])].forEach(h => { const d = document.createElement('div'); d.className = 'step'; d.innerHTML = h; text.append(d); acts.push({on: () => d.classList.add('in'), off: () => d.classList.remove('in')}); });
   text.classList.toggle('end', !!s.end); if (s.end) { const b = document.createElement('button'); b.className = 'again r'; b.style.setProperty('--i', 6); b.textContent = 'Сабақты басынан бастау'; b.onclick = again; text.append(b); }
   if (s.start) { const b = document.createElement('button'); b.className = 'go r'; b.style.setProperty('--i', 3); b.disabled = true; b.innerHTML = '<u></u><span>Жүктелуде</span>'; b.onclick = begin; const w = document.createElement('p'); w.className = 's whole r'; w.style.setProperty('--i', 4); const q = document.createElement('button'); q.className = 'light r'; q.style.setProperty('--i', 5); q.onclick = () => quality(level ? 0 : 1, true); text.append(b, w, q); marksQ(); tell(); }
   text.querySelectorAll('.timer').forEach(timer); text.querySelectorAll('.vote').forEach(vote); text.querySelectorAll('.cut').forEach(cutBox); stage.classList.add('read'); if (all) while (reveal()); fit(); pin(n); hud();
 }
 function fit() {                    /* big letters for the back row; if a step has more to say than the screen is high, its words shrink just enough */
-  text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const room = stage.clientHeight * (STOPS[cur] && STOPS[cur].start ? .80 : .70);
+  text.style.fontSize = ''; if (innerWidth / innerHeight < 1) return; text.classList.add('meas'); let k = 1; const S = STOPS[cur] || {}, room = stage.clientHeight * (S.start ? .80 : S.wide ? .755 : .70);
   for (let i = 0; i < 6 && text.offsetHeight > room; i++) { k *= Math.max(.86, Math.sqrt(room / text.offsetHeight)); text.style.fontSize = k.toFixed(3) + 'em'; } text.classList.remove('meas');
 }
 function hush() { text.classList.add('out'); stage.classList.remove('read'); marks.querySelectorAll('.mk').forEach(m => m.classList.remove('in')); }
-function reveal() { const s = text.querySelectorAll('.step'); if (step >= s.length) return false; s[step++].classList.add('in'); hud(); return true; }
+let acts = []; function reveal() { if (step >= acts.length) return false; acts[step++].on(); hud(); return true; }
 function timer(b) {
   const full = +b.dataset.sec; let left = full, id = 0; const f = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  b.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/><circle cx="18" cy="18" r="15.9"/></svg><span></span>'; const s = b.querySelector('span'), draw = () => { s.textContent = left ? `${id ? '' : 'Жұппен талқылау '}${f(left)}` : 'Уақыт бітті'; b.style.setProperty('--t', left / full * 100); b.classList.toggle('end', !left); }; draw();
+  b.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9"/><circle cx="18" cy="18" r="15.9"/></svg><span></span>'; const s = b.querySelector('span'), draw = () => { s.textContent = left ? `${b.dataset.say ? b.dataset.say + ' ' : ''}${f(left)}` : 'Уақыт бітті'; b.style.setProperty('--t', left / full * 100); b.classList.toggle('end', !left); }; draw();
   b.onclick = () => { if (!left) { left = full; clearInterval(id); id = 0; } else if (id) { clearInterval(id); id = 0; } else id = setInterval(() => { if (!b.isConnected) return clearInterval(id); left--; if (!left) { clearInterval(id); id = 0; } draw(); }, 1000); draw(); };
 }
 const votes = {};
@@ -109,28 +115,29 @@ let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = s
 
 /* ── moving through the lesson ── */
 async function go(n) {
-  if (n < 0 || n >= STOPS.length || n === cur || busy) return; busy = true; const from = cur, on = from >= 0 && n === from + 1 && HAS('go' + n), back = from >= 0 && n === from - 1 && HAS('back' + from);
-  if (!still() && from >= 0) {      /* the class keeps looking at the living picture until the flight AND the picture after it are both here */
-    const l = [on ? `go${n}` : back && got[url('back' + from)] === 1 ? `back${from}` : null, `loop${n}`].filter(x => x && HAS(x)), slow = setTimeout(() => { need = l; progress(); $('#wait').hidden = false; $('#next').classList.add('load'); }, 350);
+  if (n < 0 || n >= STOPS.length || n === cur || busy) return; busy = true; const from = cur, F = filmOf(n), A = from >= 0 ? filmOf(from) : '', at = FILMS.indexOf(F) - FILMS.indexOf(A), same = A === F, on = from >= 0 && at === 1 && HAS('go' + F), back = from >= 0 && at === -1 && HAS('back' + A);
+  if (!still() && from >= 0 && !same) {      /* the class keeps looking at the living picture until the flight AND the picture after it are both here */
+    const l = [on ? `go${F}` : back && got[url('back' + A)] === 1 ? `back${A}` : null, `loop${F}`].filter(x => x && HAS(x)), slow = setTimeout(() => { need = l; progress(); $('#wait').hidden = false; $('#next').classList.add('load'); }, 350);
     for (let t = 0; t < 4; t++) try { await Promise.all(l.map(x => load(x, true))); break; } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     clearTimeout(slow); need = null; $('#wait').hidden = true; $('#next').classList.remove('load'); wish = null;
   }
   hush(); if (out) { const o = out; out = 0; if (HAS('backx' + o)) try { await once('backx' + o); } catch (e) {} }      /* the removed cause goes back first */
-  cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('thanks', !!STOPS[n].end); stage.classList.toggle('lift', [10, 17, 18].includes(n)); hud();
+  cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('thanks', !!STOPS[n].end); stage.classList.toggle('lift', ['10', '17', '18'].includes(F)); hud();
   aim(n); if (STOPS[n].sc) stage.style.setProperty('--sc', STOPS[n].sc); else stage.style.removeProperty('--sc');
   try {
-    if (still()) { await hold(n); words(n); }
-    else if (on) await fly(`go${n}`, n);
-    else if (back && got[url('back' + from)] === 1) await fly(`back${from}`, n);
+    if (same) { await new Promise(r => setTimeout(r, 300)); words(n); }
+    else if (still()) { await hold(n); words(n); }
+    else if (on) await fly(`go${F}`, n);
+    else if (back && got[url('back' + A)] === 1) await fly(`back${A}`, n);
     else { await hold(n); words(n); }
   } catch (e) { await hold(n); words(n); }
-  if (n > 1 && HAS('back' + n) && part(MAIN) === 1) load(`back${n}`).catch(() => {}); busy = false; hud();
+  if (n > 1 && HAS('back' + F) && part(MAIN) === 1) load(`back${F}`).catch(() => {}); busy = false; hud();
 }
 function next() { if (STOPS[cur].end) return; if (busy) { wish = 'skip'; return; } if (reveal()) return; go(cur + 1); }
-function prev() { if (busy) return; const s = [...text.querySelectorAll('.step.in')]; if (s.length) { s.pop().classList.remove('in'); step--; hud(); return; } go(cur - 1); }
-function begin() { started = Date.now(); $('#clock').hidden = false; go(1); }
+function prev() { if (busy) return; if (step) { acts[--step].off(); hud(); return; } go(cur - 1); }
+function begin() { started = Date.now(); $('#clock').hidden = false; ROOM.open(); go(1); }
 function again() {                  /* the next class starts clean: clock, stage times, votes, removed cause */
-  if (busy) return; started = 0; stageSec.fill(0); out = 0; for (const k in votes) delete votes[k]; $('#clock').hidden = true; $('#ctime').textContent = '40:00'; $('#cstage').textContent = ''; go(0);
+  if (busy) return; started = 0; stageSec.fill(0); out = 0; for (const k in votes) delete votes[k]; PARTS.clear(); ROOM.leave(); $('#clock').hidden = true; $('#ctime').textContent = TOTAL / 60 + ':00'; $('#cstage').textContent = ''; go(0);
 }
 
 /* ── quality: the page watches its own film. If this computer can't keep up it goes one step lighter: 720p first, still pictures last. The teacher can choose it too ── */
@@ -155,25 +162,26 @@ function pot(el, act) {
   const id = el.id, NS = BOWL; el.innerHTML = `<svg class="pot" viewBox="-8 -8 116 116"><defs>${NS.shards.map((s, i) => `<clipPath id="${id}${i}"><path d="${s.d}"/></clipPath>`).join('')}</defs>${NS.shards.map((s, i) => `<g class="sh" data-i="${i}" style="transform:translate(${((s.c[0] - 50) * .16).toFixed(1)}px,${((s.c[1] - 50) * .16).toFixed(1)}px)"><image href="img/bowl.jpg" x="2" y="2" width="96" height="96" clip-path="url(#${id}${i})"/><path class="ed" d="${s.d}"/></g>`).join('')}${NS.seams.map(s => `<path class="gold" pathLength="100" data-a="${s.a}" data-b="${s.b}" d="${s.d}"/>`).join('')}</svg>`;
 }
 function hud() {
-  const s = STOPS[cur]; if (!s) return; const c = CHAPTERS[s.ch], mended = new Set(STOPS.slice(0, cur + 1).flatMap(x => x.mend === 'all' ? BOWL.shards.map((_, i) => i) : x.mend || []));
-  document.querySelectorAll('.sh').forEach(e => { const i = +e.dataset.i; e.classList.toggle('done', cur === 0 || mended.has(i)); e.classList.toggle('now', c.shard === i && !mended.has(i)); });
+  const s = STOPS[cur]; if (!s) return; const F = filmOf(cur), c = CHAPTERS[s.ch], mended = new Set(STOPS.slice(0, cur + 1).flatMap(x => x.mend === 'all' ? BOWL.shards.map((_, i) => i) : x.mend || []));
+  document.querySelectorAll('.sh').forEach(e => { const i = +e.dataset.i; const sh = F <= 3 ? (F >= 2 ? 0 : -1) : F <= 7 ? 1 : F <= 9 ? 2 : -1; e.classList.toggle('done', F === '0' || mended.has(i)); e.classList.toggle('now', sh === i && !mended.has(i)); });
   document.querySelectorAll('.gold').forEach(e => e.classList.toggle('on', mended.has(+e.dataset.a) && mended.has(+e.dataset.b)));
-  $('#chapter').textContent = cur ? c.name : ''; const last = !!(STOPS[cur + 1] || {}).end && step >= text.querySelectorAll('.step').length; $('#next').hidden = !!s.end; $('#clock').style.opacity = s.end ? 0 : ''; $('#next span').textContent = last ? 'Сабақты аяқтау' : 'Алға'; if (s.end) $('#chapter').textContent = ''; $('#prev').disabled = cur <= 0;
-  $('#chapters').innerHTML = ''; CHAPTERS.forEach((h, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = '<span></span><span></span>'; b.children[0].textContent = h.name; b.children[1].textContent = h.soon ? 'дайындалуда' : h.min + ' мин'; b.disabled = !!h.soon; if (i === s.ch) b.className = 'here'; b.onclick = () => { plan(false); if (!started) { started = Date.now(); $('#clock').hidden = false; } go(STOPS.findIndex(x => x.ch === i && (i || cur === 0 || !x.start))); }; li.append(b); $('#chapters').append(li); });
+  $('#chapter').textContent = cur ? c.name : ''; const last = !!(STOPS[cur + 1] || {}).end && step >= acts.length; $('#next').hidden = !!s.end; $('#clock').style.opacity = s.end ? 0 : ''; $('#next span').textContent = last ? 'Сабақты аяқтау' : 'Алға'; if (s.end) $('#chapter').textContent = ''; $('#prev').disabled = cur <= 0;
+  $('#chapters').innerHTML = ''; CHAPTERS.forEach((h, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.innerHTML = '<span></span><span></span>'; b.children[0].textContent = h.name; b.children[1].textContent = h.soon ? 'дайындалуда' : h.min + ' мин'; b.disabled = !!h.soon; if (i === s.ch) b.className = 'here'; b.onclick = () => { plan(false); if (!started) { started = Date.now(); $('#clock').hidden = false; ROOM.open(); } go(STOPS.findIndex(x => x.ch === i && (i || cur === 0 || !x.start))); }; li.append(b); $('#chapters').append(li); });
 }
 function plan(on) { $('#plan').hidden = !on; if (on) $('#pclose').focus(); }
-setInterval(() => { if (!started || (STOPS[cur] || {}).end) return; const s = STOPS[cur], t = 2400 - Math.floor((Date.now() - started) / 1000), f = x => `${x < 0 ? '+' : ''}${Math.floor(Math.abs(x) / 60)}:${String(Math.abs(x) % 60).padStart(2, '0')}`; $('#ctime').textContent = f(t); if (s) { stageSec[s.ch]++; $('#cstage').textContent = 'кезең ' + f(CHAPTERS[s.ch].min * 60 - stageSec[s.ch]); } }, 1000);
+setInterval(() => { if (!started || (STOPS[cur] || {}).end) return; const s = STOPS[cur], t = TOTAL - Math.floor((Date.now() - started) / 1000), f = x => `${x < 0 ? '+' : ''}${Math.floor(Math.abs(x) / 60)}:${String(Math.abs(x) % 60).padStart(2, '0')}`; $('#ctime').textContent = f(t); if (s) { stageSec[s.ch]++; $('#cstage').textContent = 'кезең ' + f(CHAPTERS[s.ch].min * 60 - stageSec[s.ch]); } }, 1000);
 
 $('#next').onclick = next; $('#prev').onclick = prev; $('#bowl').onclick = () => plan(true); $('#pclose').onclick = () => plan(false);
 $('#plan').onclick = e => { if (e.target.id === 'plan') plan(false); };
 const full = () => { document.fullscreenElement ? document.exitFullscreen() : (document.documentElement.requestFullscreen || (() => Promise.reject())).call(document.documentElement).catch(() => {}); }; $('#full').onclick = full;
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === 'Escape') return plan(false); if (!$('#plan').hidden) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === 'Escape') { const z = $('.zoom'); if (z) return z.remove(); return plan(false); } if ($('.zoom')) return; if (!$('#plan').hidden) return;
   if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && document.activeElement.tagName !== 'BUTTON')) { e.preventDefault(); if (cur === 0) { const b = $('.go'); if (b && !b.disabled) begin(); } else next(); }
   else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); prev(); } else if (/^[fFаА]$/.test(k)) full();
 });
-let sx = null; stage.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive: true}); stage.addEventListener('touchend', e => { if (sx === null || !started) return; const d = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(d) > 70) d < 0 ? next() : prev(); });
+let sx = null; stage.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive: true}); stage.addEventListener('touchend', e => { if (sx === null || !started || e.target.closest('.cards,.zoom')) { sx = null; return; } const d = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(d) > 70) d < 0 ? next() : prev(); });
 
 MARKS = window.PINS || {}; pot($('#bowl')); pot($('#bigbowl'));
-stage.classList.add('title'); cur = 0; hud(); words(0); prefetch().catch(() => {}); hold(0);
+stage.classList.add('title'); cur = 0; hud(); words(0); prefetch().catch(() => {}); hold(0); setTimeout(PARTS.ahead, 2500);
+$('#names').onclick = () => { const t = $('#tch'); t.hidden = false; PARTS.teacher(t.firstElementChild); }; $('#tch').onclick = e => { if (e.target.closest('.tx') || e.target.id === 'tch') $('#tch').hidden = true; };
 }
