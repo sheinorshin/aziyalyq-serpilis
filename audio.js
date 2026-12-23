@@ -6,8 +6,8 @@ const SOUND = (() => {
   const mem = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
   const AIR = {0: 'room', 1: 'room', 2: 'tokyo', 3: 'tokyo', 4: 'square', 5: 'market', 6: 'field', 7: 'room', 8: 'factory', 9: 'yard', 10: 'room', 11: 'hanok', 12: 'hanok', 13: 'map', s1: 'map', 14: 'march', 15: 'city', 16: 'night', s2: 'river', s3: 'jurong', s4: 'port', s5: 'school', s6: 'river90', 17: 'room', 18: 'room', 19: 'space'};
   const TUNE = {0: 'table', 1: 'table', 17: 'table', 18: 'table', 19: 'end', s1: 'sg', s2: 'sg', s3: 'sg', s4: 'sg', s5: 'sg', s6: 'sg'}, tuneOf = f => TUNE[f] || (+f <= 9 ? 'jp' : 'kr');
-  const LOUD = {room: .5, tokyo: .8, map: .8, space: .8, march: 1.1, field: .9}, A0 = .42, M0 = .3;      /* the air lies about 14 dB under a flight, the music a little lower still */
-  const SCENE = {fly: [0, 0], fresh: [1, 1], calm: [.62, .7], work: [.35, .4], timer: [.22, .28], say: [.18, 0]};
+  const LOUD = {room: .5, tokyo: .8, map: .8, space: .8, march: 1.1, field: .9}, A0 = .55, M0 = .45;      /* air and music lie about 12 dB under a flight */
+  const SCENE = {fly: [0, 0], fresh: [1, 1], calm: [.65, .72], work: [.45, .5], timer: [.3, .36], say: [.25, 0]};
   let ctx = null, main, bg, fx, air = null, tune = null, flight = null, scene = 'fresh', kind = 'look', film = null, broken = false, ticking = false, calm = 0, watch = 0, pos = {}, n = 0;
   let mode = mem.get('serpilis-sound') || 'all', vol = Math.min(1, Math.max(0, +(mem.get('serpilis-volume') || .8))), last = mode === 'off' ? 'all' : mode;
 
@@ -39,7 +39,7 @@ const SOUND = (() => {
     if (a) { leave(air, 1.6); air = layer(ak, a, Math.random() * 20); } if (m) { leave(tune, 2.2); tune = layer(mk, m, pos[mk] || 0); } mood(fade); drop();
   }
   function arrive(f, stop, next) {           /* a step is on the screen */
-    kind = !stop ? 'look' : stop.say ? 'say' : stop.roles || stop.room || stop.board || stop.score || stop.flags || stop.cut ? 'work' : 'look'; calm = 0; clearTimeout(arrive.t); arrive.t = setTimeout(() => { calm = 1; if (ctx) mood(6); }, 11000);
+    kind = !stop ? 'look' : stop.say ? 'say' : stop.roles || stop.room || stop.board || stop.score || stop.cut ? 'work' : 'look'; calm = 0; clearTimeout(arrive.t); arrive.t = setTimeout(() => { calm = 1; if (ctx) mood(6); }, 11000);
     ahead = next === undefined || !LIST['go' + next] ? [] : ['go' + next]; if (!ctx) return; mood(2.6); place(f); if (mode !== 'off') ahead.forEach(k => buf(k)); drop();
   }
 

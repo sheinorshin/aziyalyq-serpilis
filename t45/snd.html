@@ -70,11 +70,16 @@
 <script src="qr.js?v=fbb6b69b"></script>
 <script src="room.js?v=a2f6a88c"></script>
 <script src="parts.js?v=7d6f347a"></script>
-<script src="audio.js?v=b34030d1"></script>
+<script src="audio.js?v=84f17f59"></script>
 <script src="t45/app2.js"></script>
-<pre id="log" style="position:fixed;left:0;bottom:0;z-index:99;font:11px monospace;background:#000c;color:#0f0;max-height:45vh;overflow:auto;margin:0;pointer-events:none"></pre><script>
-const LOG=[];let an=null,dat;const say=t=>{LOG.push(t);document.querySelector('#log').textContent=LOG.slice(-26).join('\n');};addEventListener('error',e=>say('ERROR '+e.message));addEventListener('unhandledrejection',e=>say('REJECT '+e.reason));
-let was='',top0=-99;setInterval(()=>{const s=SOUND.state();if(!s)return;if(!an){an=SOUND.ctx().createAnalyser();an.fftSize=8192;SOUND.tap(an);dat=new Float32Array(8192);}an.getFloatTimeDomainData(dat);let e=0,p=0;for(const x of dat){e+=x*x;p=Math.max(p,Math.abs(x));}const db=(10*Math.log10(e/8192+1e-12)).toFixed(0),pk=(20*Math.log10(p+1e-9)).toFixed(0);const v=[...document.querySelectorAll('video')].find(v=>!v.paused&&!v.loop);
-say(performance.now().toFixed(0)+' '+(v?'film '+v.currentTime.toFixed(2)+' off '+s.flight:'rest')+' rms '+db+' pk '+pk+' '+s.scene+' '+s.ctx+' '+(s.air||'-')+' '+(s.tune||'-')+' ['+s.bufs.length+']');},+(new URLSearchParams(location.search).get('ms')||500));
+<pre id="log" style="position:fixed;left:0;bottom:0;z-index:99;font:11px monospace;background:#000c;color:#0f0;max-height:30vh;overflow:hidden;margin:0;pointer-events:none"></pre><textarea id="full2" aria-label="log" style="position:fixed;right:0;top:0;width:2px;height:2px;opacity:.01"></textarea><script>
+const P=new URLSearchParams(location.search),MAX=+(P.get('n')||9),LOG=[],ALL=[];let an=null,dat,idle=0,fl=null,k=0,fr=0,worst=0,lastF=performance.now();
+const say=t=>{LOG.push(t);ALL.push(t);document.querySelector('#log').textContent=LOG.slice(-14).join('\n');};addEventListener('error',e=>say('ERROR '+e.message));addEventListener('unhandledrejection',e=>say('REJECT '+e.reason));
+(function f(){const n=performance.now();worst=Math.max(worst,n-lastF);lastF=n;fr++;requestAnimationFrame(f);})();
+const key=()=>dispatchEvent(new KeyboardEvent('keydown',{key:P.get('key')||'PageDown'}));
+setInterval(()=>{const s=SOUND.state();if(!s)return;if(!an){an=SOUND.ctx().createAnalyser();an.fftSize=4096;SOUND.tap(an);dat=new Float32Array(4096);}an.getFloatTimeDomainData(dat);let e=0;for(const x of dat)e+=x*x;const db=Math.round(10*Math.log10(e/4096+1e-12)),v=[...document.querySelectorAll('video')].find(v=>!v.paused&&!v.loop&&!v.ended);
+if(v){if(!fl)fl={r:[],o:[]};fl.r.push(v.currentTime.toFixed(1)+':'+db);if(typeof s.flight==='number')fl.o.push(s.flight);idle=0;}else{if(fl){const q=[...document.querySelectorAll('video')].map(v=>v.getVideoPlaybackQuality().droppedVideoFrames).join('/');say('FLIGHT '+fl.r.join(' ')+' | drift '+Math.min(...fl.o)+'..'+Math.max(...fl.o)+' dropped '+q);fl=null;}idle++;if(idle%10===0)say('rest '+db+' '+s.scene+' '+s.air+' '+s.tune+' '+s.bufs.join(',')+' fps '+(fr/2.5).toFixed(0)+' worst '+worst.toFixed(0)+'ms heap '+Math.round((performance.memory||{}).usedJSHeapSize/1e6));if(idle%10===0){fr=0;worst=0;}
+if(P.has('walk')&&idle>=+(P.get('hold')||14)&&document.querySelector('#wait').hidden){idle=0;if(k++<MAX){say('NEXT '+k+' '+(document.querySelector('#text h2')||{}).textContent);key();}else if(document.title!=='done'){document.title='done';document.querySelector('#full2').value=ALL.join('\n');const a=document.createElement('pre');a.id='out';a.textContent=ALL.join('\n');document.body.append(a);}}}},250);
+const T=setInterval(()=>{const b=document.querySelector('.go:not([disabled])');if(P.has('walk')&&b&&window.CLICKED){clearInterval(T);}},300);
 </script></body>
 </html>
