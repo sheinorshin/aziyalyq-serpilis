@@ -43,3 +43,4 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 footer{padding:22px 20px 30px;text-align:left;font:400 13px/1.6 JBM,ui-monospace,monospace;color:#a9a496;background:#07090e}footer p{margin:0}footer .c{margin-top:10px}
 
 .not{margin-left:.2em;padding:.5em 0 .5em .6em;color:var(--dim);font-size:.86rem;text-decoration:underline;text-underline-offset:.25em;white-space:nowrap}
+[hidden]{display:none!important}
