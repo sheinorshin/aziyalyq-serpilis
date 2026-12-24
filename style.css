@@ -105,6 +105,7 @@ h2+.laws{margin-top:1.4em}
 /* ── 45-minute lesson: three groups, wide stops ── */
 :root{--jp:#e8604c;--kr:#5b9be6;--sg:#3fbf9b}
 [data-g=jp]{--g:var(--jp)}[data-g=kr]{--g:var(--kr)}[data-g=sg]{--g:var(--sg)}
+#stage.deep:not(.wide) #scrim{background:linear-gradient(90deg,rgba(6,8,13,.9) 0,rgba(6,8,13,.86) 40%,rgba(6,8,13,.66) 50%,rgba(6,8,13,.22) 60%,transparent 70%),linear-gradient(0deg,rgba(6,8,13,.55),transparent 22%)}      /* white blouses and red boxes stand right behind the words here */
 #stage.wide.read #scrim{background:linear-gradient(0deg,rgba(6,8,13,.86),rgba(6,8,13,.76))}
 #text.wide{left:max(20px,5.2vw);right:max(20px,5.2vw);width:auto;top:52%}
 #text.wide h2{font-size:3em}

@@ -122,7 +122,7 @@ async function go(n) {
     clearTimeout(slow); need = null; $('#wait').hidden = true; $('#next').classList.remove('load'); wish = null;
   }
   hush(); SOUND.timer(false); SOUND.broken(false); if (out) { const o = out; out = 0; if (HAS('backx' + o)) try { await once('backx' + o); } catch (e) {} }      /* the removed cause goes back first */
-  cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('thanks', !!STOPS[n].end); stage.classList.toggle('lift', ['10', '17', '18'].includes(F)); hud();
+  cur = n; stage.classList.toggle('title', n === 0); stage.classList.toggle('thanks', !!STOPS[n].end); stage.classList.toggle('lift', ['10', '17', '18'].includes(F)); stage.classList.toggle('deep', F === 's4' || F === 's5'); hud();
   aim(n); if (STOPS[n].sc) stage.style.setProperty('--sc', STOPS[n].sc); else stage.style.removeProperty('--sc');
   try {
     if (same) { await new Promise(r => setTimeout(r, 300)); words(n); }
